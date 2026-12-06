@@ -1,4 +1,4 @@
-import { liveMode } from "@/lib/bookinfy/mode";
+import { liveMode } from "@/lib/igluu/mode";
 import { redirect } from "next/navigation";
 import { Dashboard } from "@/features/dashboard/dashboard";
 export default function DashboardPage() {

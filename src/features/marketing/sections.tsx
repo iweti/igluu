@@ -15,7 +15,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { Badge, ButtonLink } from "@/components/ui/primitives";
-import { liveMode } from "@/lib/bookinfy/mode";
+import { liveMode } from "@/lib/igluu/mode";
 import Link from "next/link";
 import { ProductPreview } from "./product-preview";
 

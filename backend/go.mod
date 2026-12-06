@@ -1,4 +1,4 @@
-module github.com/iweti/bookinfy/backend
+module github.com/iweti/igluu-platform/backend
 
 go 1.25.0
 

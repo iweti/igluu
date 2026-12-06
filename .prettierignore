@@ -1,4 +1,6 @@
 .next/
+apps/portfolio/.astro/
+apps/portfolio/dist/
 node_modules/
 playwright-report/
 test-results/

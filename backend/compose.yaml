@@ -2,18 +2,20 @@ services:
   db:
     image: postgres:17
     environment:
-      POSTGRES_DB: bookinfy
-      POSTGRES_USER: bookinfy
-      POSTGRES_PASSWORD: ${BOOKINFY_POSTGRES_PASSWORD:?defina BOOKINFY_POSTGRES_PASSWORD}
+      POSTGRES_DB: ${IGLUU_POSTGRES_DB:-igluu}
+      POSTGRES_USER: ${IGLUU_POSTGRES_USER:-igluu}
+      POSTGRES_PASSWORD: ${IGLUU_POSTGRES_PASSWORD:?defina IGLUU_POSTGRES_PASSWORD}
     ports:
       - "127.0.0.1:5432:5432"
     volumes:
-      - bookinfy-db:/var/lib/postgresql/data
+      - igluu-db:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U bookinfy -d bookinfy"]
+      test: ["CMD-SHELL", 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
       interval: 3s
       timeout: 3s
       retries: 15
 
 volumes:
-  bookinfy-db:
+  igluu-db:
+    name: ${IGLUU_POSTGRES_VOLUME:-${COMPOSE_PROJECT_NAME}_igluu-db}
+    external: ${IGLUU_POSTGRES_EXTERNAL_VOLUME:-false}

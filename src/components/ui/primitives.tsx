@@ -266,9 +266,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       toast(
         "O navegador bloqueou o armazenamento. As alterações durarão até recarregar esta página.",
       );
-    window.addEventListener("bookinfy:storage-unavailable", handler);
+    window.addEventListener("igluu:storage-unavailable", handler);
     return () => {
-      window.removeEventListener("bookinfy:storage-unavailable", handler);
+      window.removeEventListener("igluu:storage-unavailable", handler);
       if (timer.current) clearTimeout(timer.current);
     };
   }, [toast]);

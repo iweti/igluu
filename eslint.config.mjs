@@ -6,6 +6,7 @@ export default defineConfig([
   ...nextVitals,
   ...nextTs,
   globalIgnores([
+    "apps/portfolio/**",
     ".next/**",
     "out/**",
     "next-env.d.ts",

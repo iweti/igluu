@@ -7,14 +7,16 @@ import { demoDataSchema } from "./schema";
 import type { BookingRepository, DemoSnapshot } from "./repository";
 import type { DemoData, Role } from "@/types/domain";
 
-// Preserve a chave para abrir os dados das versões anteriores da demonstração.
-const STORAGE_KEY = "bookinfy.demo.v1";
+const STORAGE_KEY = "igluu.demo.v1";
+const LEGACY_STORAGE_KEY = "bookinfy.demo.v1";
 let snapshot: DemoSnapshot = null;
 const listeners = new Set<() => void>();
 
 function readData(): DemoData {
   try {
-    const stored = window.localStorage.getItem(STORAGE_KEY);
+    const stored =
+      window.localStorage.getItem(STORAGE_KEY) ??
+      window.localStorage.getItem(LEGACY_STORAGE_KEY);
     if (stored) {
       const parsed = demoDataSchema.safeParse(JSON.parse(stored));
       if (parsed.success) return parsed.data;
@@ -35,13 +37,17 @@ function publish(next: DemoData) {
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
   } catch {
-    window.dispatchEvent(new Event("bookinfy:storage-unavailable"));
+    window.dispatchEvent(new Event("igluu:storage-unavailable"));
   }
   listeners.forEach((listener) => listener());
 }
 
 function handleStorage(event: StorageEvent) {
-  if (event.key === STORAGE_KEY || event.key === null) {
+  if (
+    event.key === STORAGE_KEY ||
+    event.key === LEGACY_STORAGE_KEY ||
+    event.key === null
+  ) {
     snapshot = readData();
     listeners.forEach((notify) => notify());
   }

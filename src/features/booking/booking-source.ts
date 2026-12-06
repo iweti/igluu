@@ -4,10 +4,10 @@ import { useSearchParams } from "next/navigation";
 import { useSyncExternalStore } from "react";
 import {
   businessPath,
-  requestBookinfy,
-  useBookinfyRequest,
-} from "@/lib/bookinfy/api-client";
-import type { PublicBusiness } from "@/lib/bookinfy/api-client";
+  requestIgluu,
+  useIgluuRequest,
+} from "@/lib/igluu/api-client";
+import type { PublicBusiness } from "@/lib/igluu/api-client";
 import { initials } from "@/lib/format";
 import { timeOf } from "@/lib/scheduling";
 import type {
@@ -84,10 +84,10 @@ export function useLiveCatalog({
   confirmation: boolean;
 }) {
   const slug = useSearchParams().get("unidade");
-  const businesses = useBookinfyRequest<PublicBusiness[]>(
+  const businesses = useIgluuRequest<PublicBusiness[]>(
     list ? "public/businesses" : null,
   );
-  const detail = useBookinfyRequest<LiveCatalog>(
+  const detail = useIgluuRequest<LiveCatalog>(
     !list && !confirmation && slug ? businessPath(slug) : null,
   );
   const data = detail.data;
@@ -127,7 +127,10 @@ export function useLiveConfirmation(id: string | null) {
       if (!id) return null;
       if (lastConfirmation?.id === id) return JSON.stringify(lastConfirmation);
       try {
-        return sessionStorage.getItem(`bookinfy.confirmation.${id}`);
+        return (
+          sessionStorage.getItem(`igluu.confirmation.${id}`) ??
+          sessionStorage.getItem(`bookinfy.confirmation.${id}`)
+        );
       } catch {
         return null;
       }
@@ -147,7 +150,7 @@ export async function createLiveBooking(
   requestId: string,
   address: string,
 ) {
-  const summary = await requestBookinfy<LiveConfirmation>(
+  const summary = await requestIgluu<LiveConfirmation>(
     `${businessPath(tenantId)}/appointments`,
     {
       method: "POST",
@@ -158,7 +161,7 @@ export async function createLiveBooking(
   lastConfirmation = { ...details, address, price: priceCents / 100 };
   try {
     sessionStorage.setItem(
-      `bookinfy.confirmation.${summary.id}`,
+      `igluu.confirmation.${summary.id}`,
       JSON.stringify(lastConfirmation),
     );
   } catch {

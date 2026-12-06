@@ -1,0 +1,12 @@
+---
+interface Props {
+  size: number;
+}
+
+const { size } = Astro.props;
+---
+
+<a class="brand" href="/" aria-label="Igluu, página inicial">
+  <img src="/assets/igluu.svg" alt="" width={size} height={size} />
+  igluu
+</a>

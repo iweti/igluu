@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Brand } from "@/components/layout/brand";
 import { Button, Field, InlineError } from "@/components/ui/primitives";
-import { apiMessage, requestBookinfy } from "@/lib/bookinfy/api-client";
+import { apiMessage, requestIgluu } from "@/lib/igluu/api-client";
 
 export function OwnerLogin() {
   const router = useRouter();
@@ -19,7 +19,7 @@ export function OwnerLogin() {
     setError("");
     setBusy(true);
     try {
-      await requestBookinfy("session", {
+      await requestIgluu("session", {
         method: "POST",
         body: JSON.stringify({
           email: fields.get("email"),

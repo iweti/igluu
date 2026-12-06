@@ -13,18 +13,21 @@ import (
 	"testing"
 	"time"
 
-	"github.com/iweti/bookinfy/backend/internal/booking"
-	"github.com/iweti/bookinfy/backend/internal/httpapi"
-	"github.com/iweti/bookinfy/backend/internal/postgres"
+	"github.com/iweti/igluu-platform/backend/internal/booking"
+	"github.com/iweti/igluu-platform/backend/internal/httpapi"
+	"github.com/iweti/igluu-platform/backend/internal/postgres"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 func testStore(t *testing.T) postgres.Store {
 	t.Helper()
-	url := os.Getenv("BOOKINFY_TEST_DATABASE_URL")
+	url := os.Getenv("IGLUU_TEST_DATABASE_URL")
 	if url == "" {
-		t.Skip("defina BOOKINFY_TEST_DATABASE_URL para testar contra PostgreSQL")
+		url = os.Getenv("BOOKINFY_TEST_DATABASE_URL")
+	}
+	if url == "" {
+		t.Skip("defina IGLUU_TEST_DATABASE_URL para testar contra PostgreSQL")
 	}
 	ctx := context.Background()
 	admin, err := pgxpool.New(ctx, url)
@@ -32,7 +35,7 @@ func testStore(t *testing.T) postgres.Store {
 		t.Fatal(err)
 	}
 	t.Cleanup(admin.Close)
-	schema := "bookinfy_test_" + strings.ReplaceAll(time.Now().UTC().Format("20060102_150405.000000000"), ".", "_")
+	schema := "igluu_test_" + strings.ReplaceAll(time.Now().UTC().Format("20060102_150405.000000000"), ".", "_")
 	identifier := pgx.Identifier{schema}.Sanitize()
 	if _, err := admin.Exec(ctx, "CREATE SCHEMA "+identifier); err != nil {
 		t.Fatal(err)
@@ -55,6 +58,12 @@ func testStore(t *testing.T) postgres.Store {
 	store := postgres.Store{DB: pool}
 	if err := store.Migrate(ctx); err != nil {
 		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, "ALTER TABLE igluu_migrations RENAME TO bookinfy_migrations"); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.Migrate(ctx); err != nil {
+		t.Fatalf("migração de banco existente: %v", err)
 	}
 	if err := store.Migrate(ctx); err != nil {
 		t.Fatal(err)
@@ -165,7 +174,7 @@ func TestBookingConcurrencyAndOwnerIsolation(t *testing.T) {
 	login := send("POST", "/v1/session", map[string]string{"email": "aurora@example.com", "password": password}, nil)
 	check(login, 200, nil)
 	cookies := login.Result().Cookies()
-	if len(cookies) != 1 || !cookies[0].HttpOnly || cookies[0].SameSite != http.SameSiteLaxMode {
+	if len(cookies) != 1 || cookies[0].Name != "igluu_session" || !cookies[0].HttpOnly || cookies[0].SameSite != http.SameSiteLaxMode {
 		t.Fatalf("cookie de sessão inválido")
 	}
 	cookie := cookies[0]
@@ -180,6 +189,13 @@ func TestBookingConcurrencyAndOwnerIsolation(t *testing.T) {
 	if len(entries) != 1 || entries[0].ID != confirmed.ID || entries[0].CustomerName != "Cliente Aurora" {
 		t.Fatalf("agenda do dono: %+v", entries)
 	}
-	check(send("DELETE", "/v1/session", nil, cookie), 200, nil)
+	legacyCookie := *cookie
+	legacyCookie.Name = "bookinfy_session"
+	check(send("GET", "/v1/session", nil, &legacyCookie), 200, nil)
+	logout := send("DELETE", "/v1/session", nil, &legacyCookie)
+	check(logout, 200, nil)
+	if cleared := logout.Result().Cookies(); len(cleared) != 2 || cleared[1].Name != legacyCookie.Name || cleared[1].MaxAge >= 0 {
+		t.Fatal("o logout deve expirar o cookie anterior")
+	}
 	check(send("GET", agenda+"aurora/agenda?date="+date, nil, cookie), 401, nil)
 }

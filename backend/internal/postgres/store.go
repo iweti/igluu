@@ -7,8 +7,8 @@ import (
 	"errors"
 	"time"
 
-	"github.com/iweti/bookinfy/backend/internal/auth"
-	"github.com/iweti/bookinfy/backend/internal/booking"
+	"github.com/iweti/igluu-platform/backend/internal/auth"
+	"github.com/iweti/igluu-platform/backend/internal/booking"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -30,17 +30,25 @@ func (s Store) Migrate(ctx context.Context) error {
 		if _, err := tx.Exec(ctx, "SELECT pg_advisory_xact_lock(674108025)"); err != nil {
 			return err
 		}
-		if _, err := tx.Exec(ctx, "CREATE TABLE IF NOT EXISTS bookinfy_migrations (version integer PRIMARY KEY)"); err != nil {
+		if _, err := tx.Exec(ctx, `
+			DO $$ BEGIN
+				IF to_regclass(format('%I.igluu_migrations', current_schema())) IS NULL THEN
+					EXECUTE format('ALTER TABLE IF EXISTS %I.bookinfy_migrations RENAME TO igluu_migrations', current_schema());
+				END IF;
+			END $$`); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, "CREATE TABLE IF NOT EXISTS igluu_migrations (version integer PRIMARY KEY)"); err != nil {
 			return err
 		}
 		var applied bool
-		if err := tx.QueryRow(ctx, "SELECT EXISTS (SELECT FROM bookinfy_migrations WHERE version = 1)").Scan(&applied); err != nil || applied {
+		if err := tx.QueryRow(ctx, "SELECT EXISTS (SELECT FROM igluu_migrations WHERE version = 1)").Scan(&applied); err != nil || applied {
 			return err
 		}
 		if _, err := tx.Exec(ctx, initialSchema); err != nil {
 			return err
 		}
-		_, err := tx.Exec(ctx, "INSERT INTO bookinfy_migrations (version) VALUES (1)")
+		_, err := tx.Exec(ctx, "INSERT INTO igluu_migrations (version) VALUES (1)")
 		return err
 	})
 }

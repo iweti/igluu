@@ -1,4 +1,4 @@
-import { liveMode } from "@/lib/bookinfy/mode";
+import { liveMode } from "@/lib/igluu/mode";
 import { OwnerLogin } from "@/features/auth/owner-login";
 import { AuthScreen } from "@/features/auth/auth-screen";
 export const metadata = { title: "Entrar" };

@@ -15,8 +15,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/iweti/bookinfy/backend/internal/auth"
-	"github.com/iweti/bookinfy/backend/internal/booking"
+	"github.com/iweti/igluu-platform/backend/internal/auth"
+	"github.com/iweti/igluu-platform/backend/internal/booking"
 	"golang.org/x/time/rate"
 )
 
@@ -122,16 +122,20 @@ func (h handler) reserve(w http.ResponseWriter, r *http.Request) {
 }
 
 const sessionDuration = 12 * time.Hour
+const legacySessionCookie = "bookinfy_session"
 
-func (h handler) cookie(value string, age int) *http.Cookie {
+func (h handler) cookie(name, value string, age int) *http.Cookie {
 	return &http.Cookie{
-		Name: auth.SessionCookie, Value: value, Path: "/", HttpOnly: true,
+		Name: name, Value: value, Path: "/", HttpOnly: true,
 		Secure: h.secureCookie, SameSite: http.SameSiteLaxMode, MaxAge: age,
 	}
 }
 
 func sessionHash(r *http.Request) []byte {
 	cookie, err := r.Cookie(auth.SessionCookie)
+	if errors.Is(err, http.ErrNoCookie) {
+		cookie, err = r.Cookie(legacySessionCookie)
+	}
 	if err != nil {
 		return nil
 	}
@@ -185,7 +189,8 @@ func (h handler) login(w http.ResponseWriter, r *http.Request) {
 		respond(w, nil, err, http.StatusOK)
 		return
 	}
-	http.SetCookie(w, h.cookie(base64.RawURLEncoding.EncodeToString(token[:]), int(sessionDuration/time.Second)))
+	http.SetCookie(w, h.cookie(auth.SessionCookie, base64.RawURLEncoding.EncodeToString(token[:]), int(sessionDuration/time.Second)))
+	h.clearLegacyCookie(w, r)
 	write(w, http.StatusOK, map[string]bool{"ok": true})
 }
 
@@ -219,8 +224,15 @@ func (h handler) logout(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	http.SetCookie(w, h.cookie("", -1))
+	http.SetCookie(w, h.cookie(auth.SessionCookie, "", -1))
+	h.clearLegacyCookie(w, r)
 	write(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
+func (h handler) clearLegacyCookie(w http.ResponseWriter, r *http.Request) {
+	if _, err := r.Cookie(legacySessionCookie); err == nil {
+		http.SetCookie(w, h.cookie(legacySessionCookie, "", -1))
+	}
 }
 
 func (h handler) agenda(w http.ResponseWriter, r *http.Request) {

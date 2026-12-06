@@ -1,0 +1,97 @@
+---
+import { Image } from "astro:assets";
+import salao from "../assets/salao.webp";
+import Catalog from "../components/Catalog.astro";
+import SiteLayout from "../layouts/SiteLayout.astro";
+
+const website = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: "Igluu",
+  url: Astro.site?.href,
+  inLanguage: "pt-BR",
+};
+---
+
+<SiteLayout
+  title="Igluu — Vitrine de estabelecimentos"
+  description="Conheça o Igluu e explore a vitrine de barbearias, salões e espaços de estética."
+  home
+>
+  <Fragment slot="metadata">
+    {
+      Astro.site && (
+        <>
+          <link rel="sitemap" href="/sitemap-index.xml" />
+          <script type="application/ld+json" set:html={JSON.stringify(website).replaceAll("<", "\\u003c")} />
+        </>
+      )
+    }
+  </Fragment>
+  <main id="conteudo" tabindex="-1">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="site-container hero-inner">
+        <div class="hero-copy">
+          <p class="eyebrow">Vitrine de estabelecimentos</p>
+          <h1 id="hero-title">Encontre seu próximo <em>cuidado.</em></h1>
+          <p>Conheça barbearias, salões e espaços de estética. Veja o que cada lugar oferece e escolha como entrar em contato ou marcar um horário.</p>
+          <a class="button button-primary" href="#empresas">Explorar empresas</a>
+        </div>
+        <div class="hero-media">
+          <Image
+            src={salao}
+            alt=""
+            widths={[400, 560, 720, 960, 1200]}
+            sizes="(max-width: 560px) calc(100vw - 46px), (max-width: 768px) calc(100vw - 70px), 520px"
+            priority
+          />
+        </div>
+      </div>
+    </section>
+
+    <section id="empresas" class="section" aria-labelledby="directory-title">
+      <div class="site-container">
+        <div class="section-intro directory-intro">
+          <div>
+            <h2 id="directory-title">Explore a vitrine</h2>
+            <p>Escolha uma categoria para encontrar o tipo de serviço que procura.</p>
+          </div>
+          <p class="demo-label">Estabelecimentos demonstrativos</p>
+        </div>
+        <Catalog />
+      </div>
+    </section>
+
+    <section id="como-funciona" class="section workflow" aria-labelledby="workflow-title">
+      <div class="site-container">
+        <div class="section-intro">
+          <h2 id="workflow-title">Como funciona</h2>
+        </div>
+        <ol class="workflow-list">
+          <li>
+            <h3>Escolha um estabelecimento</h3>
+            <p>Explore as empresas por categoria e abra o perfil que despertar seu interesse.</p>
+          </li>
+          <li>
+            <h3>Veja os serviços</h3>
+            <p>No site do estabelecimento, confira o que ele oferece, os horários de atendimento e os canais de contato.</p>
+          </li>
+          <li>
+            <h3>Marque um horário</h3>
+            <p>Quando a empresa oferecer agendamento online pelo Igluu, escolha o serviço e o horário. Você entra na sua conta ou se cadastra na hora de confirmar.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section id="sobre" class="section about" aria-labelledby="about-title">
+      <div class="site-container about-inner">
+        <div>
+          <h2 id="about-title">Sobre o Igluu</h2>
+          <p>O Igluu conecta quem procura serviços de beleza e bem-estar a quem atende com hora marcada. Cada estabelecimento apresenta seus serviços em seu próprio site e pode usar a plataforma para receber agendamentos e acompanhar as reservas.</p>
+        </div>
+        <a class="button button-light" href="#empresas">Ver a vitrine</a>
+      </div>
+    </section>
+  </main>
+</SiteLayout>

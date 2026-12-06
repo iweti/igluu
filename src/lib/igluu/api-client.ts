@@ -11,11 +11,11 @@ export class ApiError extends Error {
   }
 }
 
-export async function requestBookinfy<T>(
+export async function requestIgluu<T>(
   path: string,
   init?: RequestInit,
 ): Promise<T> {
-  const response = await fetch(`/api/bookinfy/${path}`, {
+  const response = await fetch(`/api/igluu/${path}`, {
     ...init,
     cache: "no-store",
     headers: init?.body ? { "Content-Type": "application/json" } : undefined,
@@ -35,7 +35,7 @@ export function apiMessage(error: unknown) {
     : "Não foi possível conectar. Tente novamente.";
 }
 
-export function useBookinfyRequest<T>(path: string | null) {
+export function useIgluuRequest<T>(path: string | null) {
   const [attempt, setAttempt] = useState(0);
   const key = `${attempt}:${path}`;
   const [state, setState] = useState<{
@@ -46,7 +46,7 @@ export function useBookinfyRequest<T>(path: string | null) {
   useEffect(() => {
     if (!path) return;
     const controller = new AbortController();
-    requestBookinfy<T>(path, { signal: controller.signal }).then(
+    requestIgluu<T>(path, { signal: controller.signal }).then(
       (data) => {
         if (!controller.signal.aborted) setState({ key, data, error: null });
       },

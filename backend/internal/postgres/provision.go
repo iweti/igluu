@@ -8,8 +8,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/iweti/bookinfy/backend/internal/auth"
-	"github.com/iweti/bookinfy/backend/internal/booking"
+	"github.com/iweti/igluu-platform/backend/internal/auth"
+	"github.com/iweti/igluu-platform/backend/internal/booking"
 	"github.com/jackc/pgx/v5"
 )
 

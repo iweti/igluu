@@ -14,10 +14,10 @@ import {
 } from "@/components/ui/primitives";
 import {
   apiMessage,
-  requestBookinfy,
-  useBookinfyRequest,
+  requestIgluu,
+  useIgluuRequest,
   type PublicBusiness,
-} from "@/lib/bookinfy/api-client";
+} from "@/lib/igluu/api-client";
 import { currency, isISODate, todayISO } from "@/lib/format";
 import { statusLabels } from "@/lib/scheduling";
 import type { AppointmentStatus } from "@/types/domain";
@@ -35,7 +35,7 @@ type Appointment = {
 
 export function OwnerAgenda() {
   const router = useRouter();
-  const session = useBookinfyRequest<PublicBusiness[]>("session");
+  const session = useIgluuRequest<PublicBusiness[]>("session");
   const [selectedBusiness, setSelectedBusiness] = useState("");
   const [date, setDate] = useState(todayISO);
   const [logoutError, setLogoutError] = useState("");
@@ -43,7 +43,7 @@ export function OwnerAgenda() {
   const business =
     session.data?.find((item) => item.slug === selectedBusiness) ??
     session.data?.[0];
-  const agenda = useBookinfyRequest<Appointment[]>(
+  const agenda = useIgluuRequest<Appointment[]>(
     business && isISODate(date)
       ? `owner/businesses/${encodeURIComponent(business.slug)}/agenda?date=${date}`
       : null,
@@ -54,7 +54,7 @@ export function OwnerAgenda() {
     setLeaving(true);
     setLogoutError("");
     try {
-      await requestBookinfy("session", { method: "DELETE" });
+      await requestIgluu("session", { method: "DELETE" });
       router.replace("/login");
     } catch (err) {
       setLogoutError(apiMessage(err));

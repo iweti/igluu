@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { ArrowUpRight, Menu, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Brand, Credit } from "./brand";
-import { liveMode } from "@/lib/bookinfy/mode";
+import { liveMode } from "@/lib/igluu/mode";
 import { ButtonLink } from "@/components/ui/primitives";
 
 const links = [

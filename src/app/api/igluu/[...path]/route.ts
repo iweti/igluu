@@ -1,11 +1,11 @@
 import type { NextRequest } from "next/server";
-import { liveMode } from "@/lib/bookinfy/mode";
+import { liveMode } from "@/lib/igluu/mode";
 
 const slug = "[a-z0-9]+(?:-[a-z0-9]+)*";
 const catalog = new RegExp(`^public/businesses/${slug}(?:/slots)?$`);
 const booking = new RegExp(`^public/businesses/${slug}/appointments$`);
 const agenda = new RegExp(`^owner/businesses/${slug}/agenda$`);
-const sessionCookie = "bookinfy_session";
+const sessionCookies = ["igluu_session", "bookinfy_session"];
 
 function failure(status: number, error: string) {
   return Response.json(
@@ -32,8 +32,9 @@ async function proxy(
         (method === "POST" && booking.test(path));
   if (!liveMode || !allowed) return failure(404, "Recurso não encontrado.");
 
-  const upstream = process.env.BOOKINFY_API_URL;
-  const origin = process.env.BOOKINFY_WEB_ORIGIN;
+  const upstream = process.env.IGLUU_API_URL ?? process.env.BOOKINFY_API_URL;
+  const origin =
+    process.env.IGLUU_WEB_ORIGIN ?? process.env.BOOKINFY_WEB_ORIGIN;
   if (!upstream || !origin)
     return failure(503, "O agendamento está indisponível no momento.");
   if (method !== "GET" && request.headers.get("origin") !== origin) {
@@ -42,10 +43,13 @@ async function proxy(
 
   const headers = new Headers({ Accept: "application/json" });
   if (session || agenda.test(path)) {
-    const value = request.cookies.get(sessionCookie)?.value;
-    if (value && /^[A-Za-z0-9_-]{43}$/.test(value)) {
-      headers.set("Cookie", `${sessionCookie}=${value}`);
-    }
+    const cookies = sessionCookies.flatMap((name) => {
+      const value = request.cookies.get(name)?.value;
+      return value && /^[A-Za-z0-9_-]{43}$/.test(value)
+        ? [`${name}=${value}`]
+        : [];
+    });
+    if (cookies.length) headers.set("Cookie", cookies.join("; "));
   }
 
   let body: Uint8Array<ArrayBuffer> | undefined;
@@ -94,8 +98,11 @@ async function proxy(
       "Cache-Control": "no-store",
       "X-Content-Type-Options": "nosniff",
     });
-    const cookie = response.headers.get("set-cookie");
-    if (session && cookie) outgoing.set("Set-Cookie", cookie);
+    if (session) {
+      for (const cookie of response.headers.getSetCookie()) {
+        outgoing.append("Set-Cookie", cookie);
+      }
+    }
     const retry = response.headers.get("retry-after");
     if (retry) outgoing.set("Retry-After", retry);
     return new Response(response.body, {

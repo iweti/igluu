@@ -13,7 +13,7 @@ type Credentials struct {
 	Hash []byte
 }
 
-const SessionCookie = "bookinfy_session"
+const SessionCookie = "igluu_session"
 
 func hash(password string, salt []byte) []byte {
 	return argon2.IDKey([]byte(password), salt, 2, 19*1024, 1, 32)

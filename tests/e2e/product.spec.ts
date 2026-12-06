@@ -86,6 +86,12 @@ test("cliente agenda, reserva persiste e dono conclui o atendimento", async ({
   await expect(
     page.getByRole("heading", { name: "Seu momento está reservado!" }),
   ).toBeVisible();
+  await page.evaluate(() => {
+    const current = localStorage.getItem("igluu.demo.v1");
+    if (!current) throw new Error("Reserva ausente na chave da demonstração");
+    localStorage.setItem("bookinfy.demo.v1", current);
+    localStorage.removeItem("igluu.demo.v1");
+  });
   await page.reload();
   await expect(
     page.getByRole("heading", { name: "Seu momento está reservado!" }),
@@ -96,9 +102,13 @@ test("cliente agenda, reserva persiste e dono conclui o atendimento", async ({
   expect(download.suggestedFilename()).toBe("igluu-demonstracao.ics");
   const calendar = await readFile((await download.path())!, "utf8");
   expect(calendar).toContain("PRODID:-//igluu//Demo//PT-BR");
+  expect(calendar).toMatch(/UID:booking-[\w-]+@bookinfy\.demo\r?\n/);
   expect(calendar).toContain("DTSTART:20261106T200000Z");
   expect(calendar).toContain("DTEND:20261106T210000Z");
   await owner(page);
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem("igluu.demo.v1")))
+    .toContain("Cliente Navegável");
   await page.getByRole("link", { name: "Agenda", exact: true }).click();
   await page.getByLabel("Data da agenda").fill("2026-11-06");
   await page.getByRole("button", { name: /17:00.*Cliente Navegável/ }).click();
@@ -348,7 +358,7 @@ test("links incompletos e armazenamento incompatível têm recuperação visíve
     page.getByRole("heading", { name: "Sua confirmação aparece aqui." }),
   ).toBeVisible();
   await page.evaluate(() =>
-    localStorage.setItem("bookinfy.demo.v1", '{"version":999}'),
+    localStorage.setItem("igluu.demo.v1", '{"version":999}'),
   );
   await page.reload();
   await page.goto("/agendar");

@@ -38,9 +38,9 @@ import { availableSlots } from "@/lib/scheduling";
 import {
   apiMessage,
   businessPath,
-  useBookinfyRequest,
-} from "@/lib/bookinfy/api-client";
-import { liveMode } from "@/lib/bookinfy/mode";
+  useIgluuRequest,
+} from "@/lib/igluu/api-client";
+import { liveMode } from "@/lib/igluu/mode";
 import type { Appointment, BookingDraft } from "@/types/domain";
 import {
   createLiveBooking,
@@ -195,7 +195,7 @@ function BookingFlow({
         ? "PRODID:-//igluu//Demo//PT-BR"
         : "PRODID:-//igluu//Agendamento//PT-BR",
       "BEGIN:VEVENT",
-      // Keep the demo identifier stable when a booking is exported again.
+      // Preserve the UID so re-exported bookings match existing calendar events.
       `UID:${lastBooking.id}@${demo ? "bookinfy.demo" : "bookinfy"}`,
       `DTSTAMP:${stamp(new Date())}`,
       `DTSTART:${stamp(start)}`,
@@ -258,7 +258,7 @@ function BookingFlow({
     tenant && service && professional && date
       ? { tenant, service, professional }
       : null;
-  const remoteSlots = useBookinfyRequest<string[]>(
+  const remoteSlots = useIgluuRequest<string[]>(
     !demo && step === "data-horario" && selection
       ? `${businessPath(selection.tenant.id)}/slots?${new URLSearchParams({
           service: selection.service.id,
