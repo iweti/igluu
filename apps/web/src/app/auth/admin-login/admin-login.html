@@ -1,0 +1,47 @@
+<main
+  class="bg-site-bg text-site-text grid min-h-screen place-items-center p-5 sm:p-8"
+  [attr.data-site-theme]="company.slug"
+>
+  <div class="border-site-line bg-site-panel rounded-site-panel w-full max-w-md border p-6 sm:p-8">
+    <p class="site-kicker">{{ company.name }}</p>
+    <h1 class="font-heading mt-2 text-4xl font-semibold">Entrar no painel</h1>
+    <form class="mt-6 grid gap-4" (submit)="submit($event, email.value, password.value)">
+      <label class="grid gap-1.5 font-semibold">
+        E-mail
+        <input
+          #email
+          name="email"
+          type="email"
+          autocomplete="username"
+          required
+          maxlength="254"
+          class="border-site-line bg-site-bg min-h-11 rounded-md border px-3 font-normal"
+        />
+      </label>
+      <label class="grid gap-1.5 font-semibold">
+        Senha
+        <input
+          #password
+          name="password"
+          type="password"
+          autocomplete="current-password"
+          required
+          maxlength="256"
+          class="border-site-line bg-site-bg min-h-11 rounded-md border px-3 font-normal"
+        />
+      </label>
+      @if (error() || notice(); as message) {
+        <p role="alert" class="text-sm font-semibold">{{ message }}</p>
+      }
+      <button type="submit" class="site-action disabled:opacity-60" [disabled]="busy()">
+        {{ busy() ? 'Entrando…' : 'Entrar' }}
+      </button>
+    </form>
+    <a
+      class="mt-5 inline-block text-sm underline underline-offset-4"
+      [routerLink]="['/empresas', company.slug]"
+    >
+      Voltar ao site
+    </a>
+  </div>
+</main>

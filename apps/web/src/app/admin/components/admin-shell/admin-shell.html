@@ -1,0 +1,29 @@
+<div class="bg-site-bg text-site-text min-h-screen" [attr.data-site-theme]="company.slug">
+  <header class="border-site-line border-be">
+    <div class="site-container flex flex-wrap items-center justify-between gap-3 py-3">
+      <p class="font-heading text-xl font-bold">{{ company.name }}</p>
+      <nav class="flex items-center gap-4" aria-label="Navegação administrativa">
+        <a
+          class="inline-flex min-h-11 items-center text-sm underline underline-offset-4"
+          [routerLink]="['/empresas', company.slug]"
+        >
+          Ver site
+        </a>
+        <button
+          type="button"
+          class="site-action disabled:opacity-60"
+          [disabled]="busy()"
+          (click)="signOut()"
+        >
+          {{ busy() ? 'Saindo…' : 'Sair' }}
+        </button>
+      </nav>
+    </div>
+  </header>
+  <main class="site-container py-8 sm:py-12">
+    @if (error(); as message) {
+      <p role="alert" class="mb-4 text-sm font-semibold">{{ message }}</p>
+    }
+    <ng-content />
+  </main>
+</div>

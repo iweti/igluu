@@ -72,8 +72,12 @@ func run(args []string) error {
 			return errors.New("IGLUU_COOKIE_SECURE deve ser true ou false")
 		}
 	}
+	handler, err := withWeb(httpapi.New(store, secureCookie), config("WEB_DIST"))
+	if err != nil {
+		return err
+	}
 	server := &http.Server{
-		Addr: address, Handler: httpapi.New(store, secureCookie),
+		Addr: address, Handler: handler,
 		ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second,
 		WriteTimeout: 15 * time.Second, IdleTimeout: 60 * time.Second,
 	}

@@ -41,14 +41,18 @@ type handler struct {
 func New(store Store, secureCookie bool) http.Handler {
 	h := handler{store: store, booking: booking.NewScheduler(store), loginLimit: rate.NewLimiter(4, 8), secureCookie: secureCookie}
 	mux := http.NewServeMux()
+	sessionProtection := http.NewCrossOriginProtection()
+	sessionProtection.SetDenyHandler(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		fail(w, http.StatusForbidden, "Origem da solicitação não autorizada.")
+	}))
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { write(w, http.StatusOK, map[string]bool{"ok": true}) })
 	mux.HandleFunc("GET /v1/public/businesses", h.publicBusinesses)
 	mux.HandleFunc("GET /v1/public/businesses/{slug}", h.catalog)
 	mux.HandleFunc("GET /v1/public/businesses/{slug}/slots", h.slots)
 	mux.HandleFunc("POST /v1/public/businesses/{slug}/appointments", h.reserve)
-	mux.HandleFunc("POST /v1/session", h.login)
+	mux.Handle("POST /v1/session", sessionProtection.Handler(http.HandlerFunc(h.login)))
 	mux.HandleFunc("GET /v1/session", h.me)
-	mux.HandleFunc("DELETE /v1/session", h.logout)
+	mux.Handle("DELETE /v1/session", sessionProtection.Handler(http.HandlerFunc(h.logout)))
 	mux.HandleFunc("GET /v1/owner/businesses/{slug}/agenda", h.agenda)
 	return mux
 }

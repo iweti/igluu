@@ -1,0 +1,48 @@
+<section
+  aria-labelledby="agenda-titulo"
+  class="border-site-line bg-site-panel rounded-site-panel border p-5 sm:p-7"
+>
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <h2 id="agenda-titulo" class="font-heading text-2xl font-semibold">Agendamentos</h2>
+    <label class="grid gap-1 text-sm font-semibold">
+      Data
+      <input
+        #day
+        type="date"
+        class="border-site-line bg-site-bg min-h-11 w-fit max-w-full rounded-md border px-3 font-normal"
+        [value]="date()"
+        (change)="date.set(day.value)"
+      />
+    </label>
+  </div>
+
+  <div class="mt-5" aria-live="polite">
+    @if (agenda.isLoading()) {
+      <p>Carregando a agenda…</p>
+    } @else if (agenda.error()) {
+      <p>Não foi possível consultar a agenda.</p>
+      <button type="button" class="site-action mt-3" (click)="agenda.reload()">
+        Tentar novamente
+      </button>
+    } @else if (!date()) {
+      <p>Selecione uma data para consultar a agenda.</p>
+    } @else {
+      <ul role="list">
+        @for (item of agenda.value(); track item.id) {
+          <li
+            class="border-site-line grid gap-1 border-bs py-3 sm:grid-cols-[5rem_1fr_auto] sm:gap-3"
+          >
+            <time class="font-bold tabular-nums" [attr.datetime]="item.time">{{ item.time }}</time>
+            <div>
+              <p class="font-semibold">{{ item.customerName }}</p>
+              <p class="text-sm">{{ item.service }} · {{ item.professional }}</p>
+            </div>
+            <p class="text-sm">{{ statusLabels[item.status] }}</p>
+          </li>
+        } @empty {
+          <li>Nenhum agendamento para esta data.</li>
+        }
+      </ul>
+    }
+  </div>
+</section>
