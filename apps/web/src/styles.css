@@ -1,0 +1,82 @@
+@import 'tailwindcss' source('./');
+
+@theme {
+  --font-sans: 'Inter', system-ui, sans-serif;
+  --font-heading: Georgia, serif;
+}
+
+@theme inline {
+  --color-site-bg: var(--site-bg);
+  --color-site-text: var(--site-text);
+  --color-site-line: var(--site-line);
+  --color-site-panel: var(--site-panel);
+  --color-site-accent: var(--site-accent);
+  --color-site-action-bg: var(--site-action-bg);
+  --color-site-action-text: var(--site-action-text);
+  --radius-site-panel: var(--site-panel-radius);
+  --radius-site-action: var(--site-action-radius);
+}
+
+@custom-variant site-wide {
+  @media (width > 44rem) {
+    @slot;
+  }
+}
+
+@layer base {
+  :root {
+    color: #22201d;
+    background: #f9f7f2;
+    font-synthesis: none;
+  }
+
+  button,
+  a {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  :focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 4px;
+  }
+
+  [data-site-theme='studio-aurora'] {
+    --site-bg: #191715;
+    --site-text: #fff4e5;
+    --site-line: #514638;
+    --site-panel: #2e2720;
+    --site-accent: #f1bb79;
+    --site-action-bg: var(--site-accent);
+    --site-action-text: #22180e;
+    --site-panel-radius: 0.3rem;
+    --site-action-radius: 0.3rem;
+  }
+
+  [data-site-theme='aurora-jardins'] {
+    --site-bg: #fff9f8;
+    --site-text: #322827;
+    --site-line: #ddc9c6;
+    --site-panel: #f2e1df;
+    --site-accent: #76514e;
+    --site-action-bg: #67403f;
+    --site-action-text: var(--site-bg);
+    --site-panel-radius: 1.4rem;
+    --site-action-radius: 2rem;
+  }
+}
+
+@utility site-container {
+  width: min(100% - 2.5rem, 70rem);
+  @apply mx-auto;
+}
+
+@utility site-kicker {
+  @apply text-site-accent text-[0.75rem] font-bold tracking-[0.16em] uppercase;
+}
+
+@utility site-action {
+  @apply rounded-site-action bg-site-action-bg text-site-action-text inline-flex min-h-11 w-fit items-center px-4 py-[0.6rem] text-[0.9rem] font-bold underline-offset-[0.2em];
+  @variant hover {
+    @apply underline;
+  }
+}

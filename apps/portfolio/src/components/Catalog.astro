@@ -1,6 +1,6 @@
 ---
 import { Image } from "astro:assets";
-import { businesses, categories } from "../data/catalogo";
+import { businesses, categories, websiteHref } from "../data/catalogo";
 
 const filters = [
   { value: "todos", label: "Todos" },
@@ -40,7 +40,9 @@ const filters = [
             <h3>{business.name}</h3>
             <p class="card-location">{business.location}</p>
             <p class="card-description">{business.summary}</p>
-            <a class="card-link" href={`/empresas/${business.slug}/`}>Conhecer {business.name}</a>
+            <a class="card-link" href={websiteHref(business.slug)}>
+              Conhecer {business.name}
+            </a>
           </div>
         </article>
       </li>

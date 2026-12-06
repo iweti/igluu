@@ -1,51 +1,15 @@
 ---
 import type { GetStaticPaths, InferGetStaticPropsType } from "astro";
-import { Image } from "astro:assets";
-import { businesses, categories } from "../../data/catalogo";
-import SiteLayout from "../../layouts/SiteLayout.astro";
+import { businesses, webOrigin, websiteHref } from "../../data/catalogo";
 
 export const getStaticPaths = (() =>
-  businesses.map((business) => ({
-    params: { slug: business.slug },
-    props: { business },
-  }))) satisfies GetStaticPaths;
+  webOrigin
+    ? businesses.map(({ slug }) => ({
+        params: { slug },
+        props: { destination: websiteHref(slug) },
+      }))
+    : []) satisfies GetStaticPaths;
 
 type Props = InferGetStaticPropsType<typeof getStaticPaths>;
-const { business } = Astro.props;
-const categoryNames = business.categories.map((key) => categories[key].name);
+return Astro.redirect(Astro.props.destination, 302);
 ---
-
-<SiteLayout title={`${business.name} · Vitrine Igluu`} description={business.summary} noindex>
-  <main id="conteudo" class="site-container profile" tabindex="-1">
-    <a class="back-link" href="/#empresas">Voltar à vitrine</a>
-    <div class="profile-intro">
-      <p class="demo-label">Perfil demonstrativo</p>
-      <p class="eyebrow">{categoryNames.join(" e ")} · {business.location}</p>
-      <h1>{business.name}</h1>
-      <p>{business.description}</p>
-    </div>
-    <Image
-      class="profile-photo"
-      src={business.image}
-      alt=""
-      widths={[400, 768, 1080]}
-      sizes="(max-width: 560px) calc(100vw - 32px), (max-width: 1208px) calc(100vw - 56px), 1152px"
-      loading="eager"
-    />
-    <div class="profile-details">
-      <section aria-labelledby="servicos">
-        <h2 id="servicos">Serviços</h2>
-        <ul class="list-disc space-y-2 pl-[1.15rem]">
-          {business.services.map((service) => <li>{service}</li>)}
-        </ul>
-      </section>
-      <section class="rounded-2xl border border-line bg-surface p-5" aria-labelledby="horarios">
-        <h2 id="horarios">Horário de atendimento</h2>
-        <dl>
-          <dt class="font-bold">{business.hours.days}</dt>
-          <dd class="text-muted">{business.hours.schedule}</dd>
-        </dl>
-      </section>
-    </div>
-  </main>
-</SiteLayout>

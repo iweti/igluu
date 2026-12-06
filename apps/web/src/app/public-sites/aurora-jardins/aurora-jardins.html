@@ -1,0 +1,38 @@
+<igluu-site-shell
+  data-site-theme="aurora-jardins"
+  name="Aurora Jardins"
+  location="Jardins · São Paulo, SP"
+>
+  <div
+    class="site-container grid justify-items-center gap-[0.85rem] pt-[clamp(2.15rem,6vw,4.75rem)] pb-[clamp(1.6rem,4vw,2.6rem)] text-center"
+  >
+    <p class="site-kicker">Salão e estética · Jardins, São Paulo</p>
+    <h1
+      class="font-heading text-[length:clamp(2.9rem,8vw,6.25rem)] leading-none font-normal tracking-[-0.045em]"
+    >
+      Aurora Jardins
+    </h1>
+    <p class="max-w-[38ch] text-[1.05rem]">
+      Corte com finalização personalizada e cuidados com a pele.
+    </p>
+    <a class="site-action" [routerLink]="[]" fragment="servicos">Conhecer os cuidados</a>
+  </div>
+
+  <div class="site-container">
+    <img
+      class="h-auto min-h-44 w-full rounded-[min(4vw,2.25rem)] object-cover"
+      src="/assets/aurora-jardins.webp"
+      alt=""
+      width="1080"
+      height="336"
+      fetchpriority="high"
+    />
+  </div>
+
+  <div
+    class="site-container grid grid-cols-1 items-start gap-[clamp(1.5rem,5vw,4rem)] pt-[clamp(1.8rem,5vw,3.25rem)] pb-[clamp(2.5rem,7vw,5rem)] site-wide:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]"
+  >
+    <igluu-opening-hours days="Segunda a sábado" hours="Das 10h às 18h" />
+    <igluu-service-list heading="Cabelo e pele" [services]="services" />
+  </div>
+</igluu-site-shell>

@@ -2,6 +2,17 @@ import type { ImageMetadata } from "astro";
 import barbearia from "../assets/barbearia.webp";
 import estetica from "../assets/estetica.webp";
 
+const webSiteUrl = import.meta.env.WEB_SITE_URL;
+export const webOrigin = webSiteUrl
+  ? new URL(webSiteUrl).origin
+  : import.meta.env.DEV
+    ? "http://127.0.0.1:4200"
+    : "";
+
+export function websiteHref(slug: string) {
+  return `${webOrigin}/empresas/${slug}/`;
+}
+
 export const categories = {
   barbearia: { name: "Barbearia", filter: "Barbearias" },
   salao: { name: "Salão de beleza", filter: "Salões de beleza" },
@@ -17,9 +28,6 @@ type Business = {
   location: string;
   image: ImageMetadata;
   summary: string;
-  description: string;
-  services: string[];
-  hours: { days: string; schedule: string };
 };
 
 export const businesses: Business[] = [
@@ -31,15 +39,6 @@ export const businesses: Business[] = [
     image: barbearia,
     summary:
       "Cortes clássicos e modernos, barba com toalha quente e design de sobrancelhas.",
-    description:
-      "Da manutenção do corte à barba com toalha quente, o Studio Aurora reúne serviços para cuidar do visual.",
-    services: [
-      "Corte de cabelo",
-      "Barba & cuidado",
-      "Corte + barba",
-      "Design de sobrancelhas",
-    ],
-    hours: { days: "Segunda a sábado", schedule: "Das 9h às 19h" },
   },
   {
     slug: "aurora-jardins",
@@ -48,9 +47,5 @@ export const businesses: Business[] = [
     location: "Jardins · São Paulo, SP",
     image: estetica,
     summary: "Corte com finalização personalizada e cuidados com a pele.",
-    description:
-      "Um espaço voltado ao cuidado com o cabelo e a pele, com corte, finalização e serviços de estética.",
-    services: ["Corte & finalização", "Limpeza de pele"],
-    hours: { days: "Segunda a sábado", schedule: "Das 10h às 18h" },
   },
 ];
