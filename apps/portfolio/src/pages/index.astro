@@ -1,8 +1,6 @@
 ---
-import { Image } from "astro:assets";
-import salao from "../assets/salao.webp";
-import Catalog from "../components/Catalog.astro";
 import SiteLayout from "../layouts/SiteLayout.astro";
+import { bookingHref } from "../data/platform";
 
 const website = {
   "@context": "https://schema.org",
@@ -11,11 +9,19 @@ const website = {
   url: Astro.site?.href,
   inLanguage: "pt-BR",
 };
+
+const example = {
+  business: "Clínica Horizonte",
+  client: "Mariana Costa",
+  service: "Consulta odontológica",
+  date: "15 de abril",
+  time: "10h30",
+};
 ---
 
 <SiteLayout
-  title="Igluu — Vitrine de estabelecimentos"
-  description="Conheça o Igluu e explore a vitrine de barbearias, salões e espaços de estética."
+  title="Igluu — Agendamento e gestão de atendimentos"
+  description="Conheça o Igluu, a plataforma de agendamento para quem atende com hora marcada e para quem procura atendimento."
   home
 >
   <Fragment slot="metadata">
@@ -28,69 +34,92 @@ const website = {
       )
     }
   </Fragment>
+
   <main id="conteudo" tabindex="-1">
     <section class="hero" aria-labelledby="hero-title">
       <div class="site-container hero-inner">
         <div class="hero-copy">
-          <p class="eyebrow">Vitrine de estabelecimentos</p>
-          <h1 id="hero-title">Encontre seu próximo <em>cuidado.</em></h1>
-          <p>Conheça barbearias, salões e espaços de estética. Veja o que cada lugar oferece e escolha como entrar em contato ou marcar um horário.</p>
-          <a class="button button-primary" href="#empresas">Explorar empresas</a>
-        </div>
-        <div class="hero-media">
-          <Image
-            src={salao}
-            alt=""
-            widths={[400, 560, 720, 960, 1200]}
-            sizes="(max-width: 560px) calc(100vw - 46px), (max-width: 768px) calc(100vw - 70px), 520px"
-            priority
-          />
-        </div>
-      </div>
-    </section>
-
-    <section id="empresas" class="section" aria-labelledby="directory-title">
-      <div class="site-container">
-        <div class="section-intro directory-intro">
-          <div>
-            <h2 id="directory-title">Explore a vitrine</h2>
-            <p>Escolha uma categoria para encontrar o tipo de serviço que procura.</p>
+          <h1 id="hero-title">Sua agenda, <em>em um só lugar.</em></h1>
+          <p>Para quem atende com hora marcada e para quem procura um horário. O Igluu reúne os dois lados do agendamento.</p>
+          <div class="hero-actions">
+            <a class="button button-primary" href={bookingHref}>
+              Acessar o agendamento <span aria-hidden="true">→</span>
+            </a>
+            <a class="back-link" href="#como-funciona">Ver exemplo</a>
           </div>
-          <p class="demo-label">Estabelecimentos demonstrativos</p>
         </div>
-        <Catalog />
+
+        <figure class="schedule-preview" aria-labelledby="preview-caption">
+          <figcaption id="preview-caption">Prévia da agenda · Dados fictícios</figcaption>
+          <div class="schedule">
+            <div class="schedule-header">
+              <div>
+                <span>{example.business}</span>
+                <strong>Agenda de atendimentos</strong>
+              </div>
+              <span class="schedule-date">{example.date}</span>
+            </div>
+            <ul class="schedule-slots">
+              <li><time datetime="09:00">9h00</time><span>Horário livre</span></li>
+              <li class="schedule-booked">
+                <time datetime="10:30">{example.time}</time>
+                <span><strong>{example.service}</strong><small>{example.client}</small></span>
+                <span class="schedule-state"><span aria-hidden="true">✓</span> Confirmada</span>
+              </li>
+              <li><time datetime="11:30">11h30</time><span>Horário livre</span></li>
+            </ul>
+          </div>
+        </figure>
       </div>
     </section>
 
-    <section id="como-funciona" class="section workflow" aria-labelledby="workflow-title">
+    <section class="audiences" aria-label="Para quem é o Igluu">
+      <div class="site-container audiences-inner">
+        <div>
+          <h2>Para prestadores</h2>
+          <p>Organize horários, receba pedidos de atendimento e acompanhe os gastos do estabelecimento.</p>
+        </div>
+        <div>
+          <h2>Para clientes</h2>
+          <p>Encontre horários disponíveis e acompanhe suas reservas no mesmo lugar.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="como-funciona" aria-labelledby="workflow-title">
       <div class="site-container">
         <div class="section-intro">
-          <h2 id="workflow-title">Como funciona</h2>
+          <h2 id="workflow-title">Do pedido à consulta marcada</h2>
+          <p>Veja como um atendimento pode acontecer na {example.business}. O exemplo usa dados fictícios.</p>
         </div>
         <ol class="workflow-list">
           <li>
-            <h3>Escolha um estabelecimento</h3>
-            <p>Explore as empresas por categoria e abra o perfil que despertar seu interesse.</p>
+            <h3>A paciente pede um horário</h3>
+            <p>{example.client} envia uma mensagem pedindo uma consulta odontológica pela manhã.</p>
+            <blockquote>“Olá! Vocês têm horário para uma consulta no dia {example.date}?”</blockquote>
           </li>
           <li>
-            <h3>Veja os serviços</h3>
-            <p>No site do estabelecimento, confira o que ele oferece, os horários de atendimento e os canais de contato.</p>
+            <h3>O consultório registra a reserva</h3>
+            <p>A equipe confere os horários livres e registra a consulta às {example.time} após combinar com a paciente. O horário fica ocupado na agenda.</p>
           </li>
           <li>
-            <h3>Marque um horário</h3>
-            <p>Quando a empresa oferecer agendamento online pelo Igluu, escolha o serviço e o horário. Você entra na sua conta ou se cadastra na hora de confirmar.</p>
+            <h3>A paciente recebe a confirmação</h3>
+            <p>Com a consulta registrada, Mariana recebe um aviso com os dados do atendimento.</p>
+            <blockquote>“Mariana, sua consulta na {example.business} está confirmada para {example.date}, às {example.time}.”</blockquote>
           </li>
         </ol>
       </div>
     </section>
 
-    <section id="sobre" class="section about" aria-labelledby="about-title">
-      <div class="site-container about-inner">
+    <section id="planos" class="section plans" aria-labelledby="plans-title">
+      <div class="site-container plans-inner">
         <div>
-          <h2 id="about-title">Sobre o Igluu</h2>
-          <p>O Igluu conecta quem procura serviços de beleza e bem-estar a quem atende com hora marcada. Cada estabelecimento apresenta seus serviços em seu próprio site e pode usar a plataforma para receber agendamentos e acompanhar as reservas.</p>
+          <h2 id="plans-title">Planos comerciais</h2>
+          <p>Os nomes, preços e recursos de cada plano estão em definição.</p>
         </div>
-        <a class="button button-light" href="#empresas">Ver a vitrine</a>
+        <a class="button button-light" href={bookingHref}>
+          Acessar o agendamento <span aria-hidden="true">→</span>
+        </a>
       </div>
     </section>
   </main>

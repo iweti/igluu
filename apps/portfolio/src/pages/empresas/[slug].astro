@@ -1,6 +1,7 @@
 ---
 import type { GetStaticPaths, InferGetStaticPropsType } from "astro";
-import { businesses, webOrigin, websiteHref } from "../../data/catalogo";
+import { businesses } from "../../data/catalogo";
+import { webOrigin, websiteHref } from "../../data/platform";
 
 export const getStaticPaths = (() =>
   webOrigin
