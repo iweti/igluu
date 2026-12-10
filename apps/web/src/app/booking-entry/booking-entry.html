@@ -1,0 +1,60 @@
+<div class="min-h-svh bg-[#f4f8ff] text-[#10243a]">
+  <header class="border-b border-[#dce8f4] bg-white">
+    <div class="site-container flex min-h-18 items-center gap-2.5">
+      <img src="/assets/igluu.svg" width="36" height="36" alt="" />
+      <span class="text-[1.75rem] leading-none font-bold tracking-[-0.075em]">igluu</span>
+    </div>
+  </header>
+
+  <main class="site-container max-w-200 py-[clamp(3rem,8vw,6.5rem)]">
+    <h1
+      class="text-center text-[clamp(2rem,5vw,3.4rem)] leading-[1.08] font-bold tracking-[-0.055em]"
+    >
+      Como você quer usar o Igluu?
+    </h1>
+
+    <fieldset class="mt-8 min-w-0">
+      <legend class="sr-only">Escolha seu perfil</legend>
+      <div class="grid gap-4 sm:grid-cols-2">
+        @for (profile of profiles; track profile.id) {
+          <label
+            class="relative grid cursor-pointer grid-cols-[1fr_auto] content-start items-start gap-x-3 gap-y-3 rounded-2xl border border-[#c5d7ec] bg-white p-6 shadow-sm hover:border-[#1459d9] has-checked:border-[#1459d9] has-checked:bg-[#edf5ff]"
+          >
+            <input
+              class="peer sr-only"
+              type="radio"
+              name="profile"
+              [value]="profile.id"
+              [attr.aria-labelledby]="profile.id + '-titulo'"
+              [attr.aria-describedby]="profile.id + '-descricao'"
+              (change)="selectedProfile.set(profile)"
+            />
+            <span
+              aria-hidden="true"
+              class="pointer-events-none absolute -inset-1 rounded-[1.25rem] peer-focus-visible:ring-2 peer-focus-visible:ring-[#1459d9]"
+            ></span>
+            <span [id]="profile.id + '-titulo'" class="text-xl font-bold tracking-tight">
+              {{ profile.title }}
+            </span>
+            <span
+              aria-hidden="true"
+              class="col-start-2 row-start-1 mt-1 size-5 rounded-full border-2 border-[#6b839b] peer-checked:border-[6px] peer-checked:border-[#1459d9]"
+            ></span>
+            <span
+              [id]="profile.id + '-descricao'"
+              class="col-span-2 text-sm leading-relaxed text-[#4e6074]"
+            >
+              {{ profile.description }}
+            </span>
+          </label>
+        }
+      </div>
+    </fieldset>
+
+    <div role="status" class="mt-6 text-center text-sm leading-relaxed text-[#4e6074]">
+      @if (selectedProfile(); as profile) {
+        <p><strong class="text-[#10243a]">Perfil selecionado.</strong> {{ profile.nextStep }}</p>
+      }
+    </div>
+  </main>
+</div>
