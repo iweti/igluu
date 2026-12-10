@@ -51,9 +51,11 @@
       </div>
     </fieldset>
 
-    <div role="status" class="mt-6 text-center text-sm leading-relaxed text-[#4e6074]">
+    <div class="mt-6 flex justify-center">
       @if (selectedProfile(); as profile) {
-        <p><strong class="text-[#10243a]">Perfil selecionado.</strong> {{ profile.nextStep }}</p>
+        <a class="demo-primary" [routerLink]="['/agendamento', profile.id]">{{ profile.action }}</a>
+      } @else {
+        <button class="demo-primary" type="button" disabled>Entrar</button>
       }
     </div>
   </main>

@@ -1,21 +1,23 @@
 import { Component, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 
 const profiles = [
   {
     id: 'cliente',
     title: 'Sou cliente',
     description: 'Quero encontrar um horário ou consultar minhas reservas.',
-    nextStep: 'A busca de horários e a consulta de reservas chegam nas próximas etapas.',
+    action: 'Entrar como cliente',
   },
   {
     id: 'prestador',
     title: 'Sou prestador',
     description: 'Quero administrar os horários e atendimentos da minha empresa.',
-    nextStep: 'O acesso à gestão da empresa chega nas próximas etapas.',
+    action: 'Entrar como prestador',
   },
 ] as const;
 
 @Component({
+  imports: [RouterLink],
   templateUrl: './booking-entry.html',
 })
 export class BookingEntry {

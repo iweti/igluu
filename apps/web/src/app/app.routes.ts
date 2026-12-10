@@ -10,7 +10,17 @@ export const routes: Routes = [
   ...adminRoutes,
   ...publicSiteRoutes,
   { path: '', pathMatch: 'full', title: bookingTitle, loadComponent: loadBookingEntry },
-  { path: 'agendamento', title: bookingTitle, loadComponent: loadBookingEntry },
+  { path: 'agendamento', pathMatch: 'full', title: bookingTitle, loadComponent: loadBookingEntry },
+  {
+    path: 'agendamento/cliente',
+    title: 'Área do cliente · Igluu',
+    loadComponent: () => import('./booking-demo/client-area').then((page) => page.ClientArea),
+  },
+  {
+    path: 'agendamento/prestador',
+    title: 'Painel do prestador · Igluu',
+    loadComponent: () => import('./booking-demo/provider-area').then((page) => page.ProviderArea),
+  },
   {
     path: '**',
     title: 'Página não encontrada',
