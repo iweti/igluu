@@ -1,5 +1,6 @@
 ---
 import Brand from "../components/Brand.astro";
+import { bookingHref } from "../data/platform";
 import "../styles/global.css";
 
 interface Props {
@@ -32,17 +33,17 @@ const canonical = Astro.site && new URL(Astro.url.pathname, Astro.site);
       <div class="site-container header-inner">
         <Brand size={36} />
         <nav aria-label="Navegação principal">
-          <a href={`${homePath}#empresas`}>Empresas</a>
           <a href={`${homePath}#como-funciona`}>Como funciona</a>
+          <a href={`${homePath}#planos`}>Planos</a>
         </nav>
-        {home && <a class="button button-outline header-action" href="#sobre">Sobre o Igluu</a>}
+        <a class="button button-outline header-action" href={bookingHref}>Acessar o agendamento</a>
       </div>
     </header>
     <slot />
     <footer class="border-t border-line">
       <div class="site-container footer-inner">
         <Brand size={30} />
-        <p>Vitrine de estabelecimentos</p>
+        <a id="empresas" class="back-link" href="/demonstracoes/">Estabelecimentos demonstrativos</a>
       </div>
     </footer>
   </body>

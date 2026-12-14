@@ -1,0 +1,103 @@
+<igluu-demo-shell
+  heading="Área do cliente"
+  description="Encontre um horário na clínica e acompanhe as suas reservas de teste."
+>
+  <nav aria-label="Seções da área do cliente" class="mb-4 flex flex-wrap gap-x-5">
+    <a class="demo-quick-link" [routerLink]="[]" fragment="horarios">Buscar horários</a>
+    <a class="demo-quick-link" [routerLink]="[]" fragment="minhas-reservas">Minhas reservas</a>
+  </nav>
+
+  <div class="grid items-start gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+    <section class="demo-panel" id="horarios" aria-labelledby="horarios-titulo">
+      <h2 id="horarios-titulo" class="text-2xl font-bold tracking-tight">Buscar horários</h2>
+      <div class="mt-4 grid gap-4 sm:grid-cols-2">
+        <label class="grid gap-1.5 text-sm font-semibold">
+          Serviço
+          <select
+            #serviceSelect
+            class="demo-field"
+            [value]="service()"
+            (change)="service.set(serviceSelect.value); clearTime()"
+          >
+            @for (option of services; track option.id) {
+              <option [value]="option.id">{{ option.name }}</option>
+            }
+          </select>
+        </label>
+        <label class="grid gap-1.5 text-sm font-semibold">
+          Profissional
+          <select
+            #professionalSelect
+            class="demo-field"
+            [value]="professional()"
+            (change)="professional.set(professionalSelect.value); clearTime()"
+          >
+            @for (option of professionals; track option.id) {
+              <option [value]="option.id">{{ option.name }}</option>
+            }
+          </select>
+        </label>
+        <label class="grid gap-1.5 text-sm font-semibold">
+          Data
+          <input
+            #dateInput
+            class="demo-field"
+            type="date"
+            [min]="firstDay()"
+            [value]="date()"
+            (change)="date.set(dateInput.value); clearTime()"
+          />
+        </label>
+      </div>
+
+      <fieldset class="mt-5 min-w-0">
+        <legend class="text-sm font-bold">Horários disponíveis</legend>
+        @if (available().length) {
+          <div class="mt-2 flex flex-wrap gap-2">
+            @for (slot of available(); track slot.time) {
+              <button
+                class="demo-secondary aria-pressed:border-[#1459d9] aria-pressed:bg-[#edf5ff]"
+                type="button"
+                [attr.aria-pressed]="time() === slot.time"
+                (click)="time.set(slot.time); feedback.set('')"
+              >
+                {{ slot.time }}
+              </button>
+            }
+          </div>
+        } @else if (firstDay()) {
+          <p class="mt-2 text-sm text-[#4e6074]">
+            Sem horários disponíveis para essa data. Escolha outro dia ou profissional.
+          </p>
+        }
+      </fieldset>
+
+      <button class="demo-primary mt-5" type="button" [disabled]="!time()" (click)="confirm()">
+        Confirmar reserva de teste
+      </button>
+      <p role="status" class="mt-3 text-sm font-semibold text-[#174690]">{{ feedback() }}</p>
+    </section>
+
+    <section class="demo-panel" id="minhas-reservas" aria-labelledby="minhas-reservas-titulo">
+      <h2 id="minhas-reservas-titulo" class="text-2xl font-bold tracking-tight">Minhas reservas</h2>
+      <p class="mt-1 text-sm text-[#4e6074]">Perfil de demonstração de Mariana Costa</p>
+      <ul class="mt-4 grid gap-3">
+        @for (reservation of reservations(); track reservationId(reservation)) {
+          <li class="rounded-xl border border-[#dce8f4] bg-[#f6faff] p-4">
+            <p class="font-bold">{{ serviceName(reservation.service) }}</p>
+            <p class="text-sm text-[#4e6074]">
+              {{ clinic }} · {{ professionalName(reservation.professional) }}
+            </p>
+            <p class="mt-2 text-sm font-semibold text-[#174690]">
+              {{ dateLabel(reservation.date) }} às {{ reservation.time }} · Confirmada
+            </p>
+          </li>
+        } @empty {
+          @if (firstDay()) {
+            <li class="text-sm text-[#4e6074]">Nenhuma reserva nesta demonstração.</li>
+          }
+        }
+      </ul>
+    </section>
+  </div>
+</igluu-demo-shell>

@@ -1,0 +1,140 @@
+<igluu-demo-shell
+  heading="Painel do prestador"
+  description="Consulte a agenda da clínica, registre um pedido de teste e acompanhe os gastos."
+>
+  <nav aria-label="Seções do painel do prestador" class="mb-4 flex flex-wrap gap-x-5">
+    <a class="demo-quick-link" [routerLink]="[]" fragment="agenda">Agenda</a>
+    <a class="demo-quick-link" [routerLink]="[]" fragment="mensagens">Mensagens e lembretes</a>
+    <a class="demo-quick-link" [routerLink]="[]" fragment="gastos">Gastos</a>
+  </nav>
+
+  <div class="grid items-start gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+    <section class="demo-panel" id="agenda" aria-labelledby="agenda-titulo">
+      <h2 id="agenda-titulo" class="text-2xl font-bold tracking-tight">Agenda</h2>
+      <p class="mt-1 text-sm text-[#4e6074]">Atendimento de segunda a sábado, das 9h às 12h.</p>
+
+      <div class="mt-4 grid gap-4 sm:grid-cols-2">
+        <label class="grid gap-1.5 text-sm font-semibold">
+          Data
+          <input
+            #dateInput
+            class="demo-field"
+            type="date"
+            [min]="firstDay()"
+            [value]="date()"
+            (change)="date.set(dateInput.value); feedback.set('')"
+          />
+        </label>
+        <label class="grid gap-1.5 text-sm font-semibold">
+          Profissional
+          <select
+            #professionalSelect
+            class="demo-field"
+            [value]="professional()"
+            (change)="professional.set(professionalSelect.value); feedback.set('')"
+          >
+            @for (option of professionals; track option.id) {
+              <option [value]="option.id">{{ option.name }}</option>
+            }
+          </select>
+        </label>
+      </div>
+
+      <ul class="mt-4 divide-y divide-[#dce8f4]">
+        @for (slot of agenda(); track slot.time) {
+          <li class="grid grid-cols-[3rem_minmax(0,1fr)] items-center gap-3 py-3">
+            <time [attr.datetime]="slot.time" class="font-bold tabular-nums">{{ slot.time }}</time>
+            @if (slot.reservation; as reservation) {
+              <div class="rounded-lg bg-[#edf5ff] px-3 py-2 text-sm">
+                <p class="font-semibold">{{ customers[reservation.customer] }}</p>
+                <p class="text-[#4e6074]">{{ serviceName(reservation.service) }} · Confirmada</p>
+              </div>
+            } @else {
+              <div class="flex min-h-11 flex-wrap items-center justify-between gap-2 text-sm">
+                <span class="text-[#4e6074]">Horário livre</span>
+                @if (!request()) {
+                  <button
+                    class="demo-secondary"
+                    type="button"
+                    [attr.aria-label]="'Registrar pedido de Rafael às ' + slot.time"
+                    (click)="registerRequest(slot.time)"
+                  >
+                    Registrar pedido
+                  </button>
+                }
+              </div>
+            }
+          </li>
+        } @empty {
+          @if (firstDay()) {
+            <li class="py-3 text-sm text-[#4e6074]">Sem horários de atendimento nessa data.</li>
+          }
+        }
+      </ul>
+      <p role="status" class="mt-3 text-sm font-semibold text-[#174690]">{{ feedback() }}</p>
+    </section>
+
+    <div class="grid gap-5">
+      <section class="demo-panel" id="mensagens" aria-labelledby="mensagens-titulo">
+        <h2 id="mensagens-titulo" class="text-xl font-bold tracking-tight">
+          Mensagens e lembretes
+        </h2>
+        <blockquote class="mt-4 rounded-xl bg-[#edf5ff] p-4 text-sm">
+          <p class="font-bold">Rafael Lima</p>
+          <p class="mt-1">Olá! Gostaria de marcar uma avaliação odontológica pela manhã.</p>
+        </blockquote>
+        @if (request(); as booked) {
+          <p class="mt-3 text-sm font-semibold text-[#174690]">
+            Pedido confirmado para {{ dateLabel(booked.date) }}, às {{ booked.time }}.
+          </p>
+          <button
+            type="button"
+            class="demo-secondary mt-3"
+            [disabled]="reminder()"
+            (click)="reminder.set(true)"
+          >
+            Simular lembrete
+          </button>
+          <p role="status" class="mt-2 text-sm text-[#4e6074]">
+            @if (reminder()) {
+              Prévia para Rafael. Sua avaliação na Clínica Horizonte está confirmada para
+              {{ dateLabel(booked.date) }}, às {{ booked.time }}.
+            }
+          </p>
+        } @else {
+          <p class="mt-3 text-sm text-[#4e6074]">
+            Selecione um horário livre na agenda para registrar este pedido.
+          </p>
+        }
+      </section>
+
+      <section class="demo-panel" id="gastos" aria-labelledby="gastos-titulo">
+        <h2 id="gastos-titulo" class="text-xl font-bold tracking-tight">Gastos</h2>
+        <label class="mt-3 grid gap-1.5 text-sm font-semibold">
+          Período
+          <select
+            #periodSelect
+            class="demo-field"
+            [value]="expensePeriod()"
+            (change)="expensePeriod.set(periodSelect.value)"
+          >
+            <option value="current">Este mês</option>
+            <option value="previous">Mês anterior</option>
+          </select>
+        </label>
+        <dl class="mt-3 divide-y divide-[#dce8f4] text-sm">
+          @for (expense of expenseItems(); track expense.label) {
+            <div class="flex flex-wrap justify-between gap-x-2 py-2">
+              <dt>{{ expense.label }}</dt>
+              <dd class="tabular-nums">{{ currency(expense.amount) }}</dd>
+            </div>
+          }
+          <div class="flex flex-wrap justify-between gap-x-2 py-2 font-bold">
+            <dt>Total do período</dt>
+            <dd class="tabular-nums">{{ currency(expenseTotal()) }}</dd>
+          </div>
+        </dl>
+      </section>
+    </div>
+  </div>
+</igluu-demo-shell>

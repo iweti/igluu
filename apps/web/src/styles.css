@@ -80,3 +80,23 @@
     @apply underline;
   }
 }
+
+@utility demo-panel {
+  @apply min-w-0 rounded-2xl border border-[#dce8f4] bg-white p-5 shadow-sm sm:p-6;
+}
+
+@utility demo-primary {
+  @apply inline-flex min-h-11 w-fit items-center justify-center rounded-xl bg-[#1459d9] px-4 py-2 text-sm font-bold text-white hover:bg-[#1046ae] disabled:cursor-not-allowed disabled:bg-[#d9e4f3] disabled:text-[#4e6074];
+}
+
+@utility demo-secondary {
+  @apply inline-flex min-h-11 w-fit items-center rounded-xl border border-[#c5d7ec] bg-white px-3 py-2 text-sm font-semibold text-[#174690] hover:bg-[#edf5ff];
+}
+
+@utility demo-field {
+  @apply block min-h-11 w-full min-w-0 rounded-xl border border-[#aabed5] bg-white px-3 py-2 text-sm text-[#10243a];
+}
+
+@utility demo-quick-link {
+  @apply inline-flex min-h-11 items-center px-1 text-sm font-semibold text-[#174690] underline-offset-4 hover:underline;
+}
