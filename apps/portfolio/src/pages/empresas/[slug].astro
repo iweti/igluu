@@ -1,0 +1,16 @@
+---
+import type { GetStaticPaths, InferGetStaticPropsType } from "astro";
+import { businesses } from "../../data/catalogo";
+import { webOrigin, websiteHref } from "../../data/platform";
+
+export const getStaticPaths = (() =>
+  webOrigin
+    ? businesses.map(({ slug }) => ({
+        params: { slug },
+        props: { destination: websiteHref(slug) },
+      }))
+    : []) satisfies GetStaticPaths;
+
+type Props = InferGetStaticPropsType<typeof getStaticPaths>;
+return Astro.redirect(Astro.props.destination, 302);
+---

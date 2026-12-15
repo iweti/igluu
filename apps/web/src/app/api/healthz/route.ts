@@ -1,18 +1,16 @@
+import { fetchGo } from '@/lib/go-api';
+
 export async function GET() {
-  const api = process.env.BOOKINFY_API_URL;
-  if (api) {
-    try {
-      const response = await fetch(new URL("/healthz", api), {
-        cache: "no-store",
-        redirect: "error",
-        signal: AbortSignal.timeout(5000),
-      });
-      if (response.ok && (await response.json()).ok === true) {
-        return Response.json({ ok: true, api: "ready" });
-      }
-    } catch {
-      // The upstream API could not be reached or returned an invalid response.
+  const headers = { 'cache-control': 'no-store' };
+
+  try {
+    const response = await fetchGo('/healthz', '');
+    if (response.ok && (await response.json()).ok === true) {
+      return Response.json({ ok: true, api: 'ready' }, { headers });
     }
+  } catch {
+    // Report an unavailable upstream without exposing its configuration.
   }
-  return Response.json({ ok: false, api: "unavailable" }, { status: 503 });
+
+  return Response.json({ ok: false, api: 'unavailable' }, { status: 503, headers });
 }

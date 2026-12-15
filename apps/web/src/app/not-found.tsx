@@ -1,15 +1,17 @@
-import { Brand, Credit } from "@/components/layout/brand";
-import { ButtonLink } from "@/components/ui/primitives";
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { companyPath, defaultCompany } from '@/lib/companies';
+
+export const metadata: Metadata = { title: 'Página não encontrada' };
 
 export default function NotFound() {
+  const company = defaultCompany();
   return (
-    <main id="main" className="centered-page">
-      <Brand />
-      <span className="error-code">404</span>
-      <h1>Esse caminho ficou livre.</h1>
-      <p>A página que você procura não foi encontrada.</p>
-      <ButtonLink href="/">Voltar para o início</ButtonLink>
-      <Credit />
+    <main className="site-container py-16">
+      <h1 className="text-3xl font-bold">Página não encontrada</h1>
+      <Link className="mt-4 inline-block underline" href={companyPath(company.slug)}>
+        Conhecer {company.name}
+      </Link>
     </main>
   );
 }

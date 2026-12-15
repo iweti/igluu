@@ -1,10 +1,15 @@
-import type { NextConfig } from "next";
+import type { NextConfig } from 'next';
+import { fileURLToPath } from 'node:url';
+import { companyPath, defaultCompany } from './src/lib/companies';
 
-const nextConfig: NextConfig = {
-  reactStrictMode: true,
+const config: NextConfig = {
   poweredByHeader: false,
-  devIndicators: false,
-  turbopack: { root: process.cwd() },
+  agentRules: false,
+  experimental: { agentUpgrade: false },
+  turbopack: { root: fileURLToPath(new URL('.', import.meta.url)) },
+  async redirects() {
+    return [{ source: '/', destination: companyPath(defaultCompany().slug), permanent: false }];
+  },
 };
 
-export default nextConfig;
+export default config;

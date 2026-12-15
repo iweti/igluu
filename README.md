@@ -1,20 +1,14 @@
-# igluu-platform
+# igluu
 
-SaaS de agendamento e gestão. A interface Next.js fica em `apps/web` e a API Go com PostgreSQL fica em `apps/api`. O [portfólio institucional](https://github.com/iweti/igluu-web) tem repositório e deploy próprios.
+Igluu reúne uma vitrine institucional em Astro, sites demonstrativos em Next.js com Node.js e Tailwind CSS e uma API Go com PostgreSQL. Para testar localmente, tenha Docker Compose, Go e Node.js 22.18 ou superior.
 
-## Desenvolvimento
+```sh
+make setup
+make dev SITE=studio-aurora
+```
 
-Com Node.js 22.18 ou superior, rode `npm ci` e `npm run dev` em `apps/web`. O SaaS abre na porta 3000, com dados de demonstração por padrão. A raiz encaminha para `/login`. O agendamento público fica em `/agendar`.
+`make setup` prepara as contas de teste. `make dev` inicia o PostgreSQL local, a API e o Next.js na porta 3000. Use `make front` para abrir só a vitrine Astro na porta 4321 (requer Bun), `make web` para iniciar só o Next.js e `make backend` para iniciar a API e o banco. O [Makefile](Makefile) lista as opções de `SITE`.
 
-Para executar com a API real, use Go 1.25 ou superior e Docker Compose.
+A rota `/admin` de cada empresa usa a API Go. [Configuração do banco, da API e dos painéis](https://github.com/iweti/iweti-obsidian/blob/main/Igluu/Operacoes/Executar%20paineis%20Next.js.md).
 
-1. Na raiz, defina `BOOKINFY_POSTGRES_PASSWORD` localmente e rode `docker compose -f apps/api/compose.yaml up -d --wait db`.
-2. Em `apps/api`, defina `BOOKINFY_DATABASE_URL` no formato `postgres://bookinfy:SENHA_CODIFICADA@127.0.0.1:5432/bookinfy?sslmode=disable`. Execute `go run ./cmd/bookinfy migrate`.
-3. No mesmo diretório, rode `BOOKINFY_LISTEN_ADDR=127.0.0.1:8090 BOOKINFY_COOKIE_SECURE=false go run ./cmd/bookinfy serve`. Desabilite cookies seguros somente para HTTP local.
-4. Em `apps/web`, copie `.env.example` para `.env.local` e inicie o frontend. Uma chamada para `/api/healthz` no frontend deve retornar `{"ok":true,"api":"ready"}` após consultar a API.
-
-Use a URL da API em `BOOKINFY_API_URL`, a origem do navegador em `BOOKINFY_WEB_ORIGIN` e `NEXT_PUBLIC_BOOKINFY_MODE=live` para habilitar o modo integrado.
-
-Em `apps/web`, rode `npm test`, `npm run lint`, `npm run build`, `npm run typecheck` e `npm run test:e2e` no modo de demonstração. Em `apps/api`, rode `go test -race ./...` com `BOOKINFY_TEST_DATABASE_URL` apontando para um PostgreSQL de desenvolvimento. As migrations ficam em `apps/api/internal/postgres`.
-
-O guia no vault tem os exemplos de provisionamento. Use os caminhos deste README para a estrutura do monorepo. [Guia de operação](https://github.com/iweti/iweti-obsidian/blob/main/bookinfy/Operacoes/Executar%20etapa%202.md)
+A arquitetura e as decisões ficam no [vault iweti-obsidian](https://github.com/iweti/iweti-obsidian/blob/main/Igluu/Igluu-platform/Igluu-platform.md).

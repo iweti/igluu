@@ -1,29 +1,17 @@
-import type { Metadata } from "next";
-import { ToastProvider } from "@/components/ui/primitives";
-import "./globals.css";
+import type { Metadata } from 'next';
+import type { ReactNode } from 'react';
+import './globals.css';
 
 export const metadata: Metadata = {
-  title: {
-    default: "igluu | Agendamento e gestão",
-    template: "%s · igluu",
-  },
-  description:
-    "Agendamento online e gestão de agenda, clientes, equipe e financeiro para barbearias, salões e espaços de beleza.",
-  robots: { index: false, follow: false },
-  icons: { icon: "/icon.svg" },
+  title: 'Sites demonstrativos · Igluu',
+  robots: { index: false },
+  icons: { icon: { url: '/assets/igluu.svg', type: 'image/svg+xml' } },
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{ children: React.ReactNode }>) {
+export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="pt-BR" data-scroll-behavior="smooth">
-      <body>
-        <a href="#main" className="skip-link">
-          Pular para o conteúdo
-        </a>
-        <ToastProvider>{children}</ToastProvider>
-      </body>
+    <html lang="pt-BR">
+      <body>{children}</body>
     </html>
   );
 }
