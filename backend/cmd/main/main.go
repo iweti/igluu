@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -27,8 +28,9 @@ func main() {
 }
 
 func run(args []string) error {
-	if len(args) != 1 || (args[0] != "serve" && args[0] != "migrate" && args[0] != "provision") {
-		return errors.New("uso: igluu serve|migrate|provision")
+	if !(len(args) == 1 && (args[0] == "serve" || args[0] == "migrate" || args[0] == "provision")) &&
+		!(len(args) == 3 && args[0] == "staff-accounts" && (args[2] == "on" || args[2] == "off")) {
+		return errors.New("uso: igluu serve|migrate|provision ou igluu staff-accounts <slug> on|off")
 	}
 	databaseURL := config("DATABASE_URL")
 	if databaseURL == "" {
@@ -51,6 +53,8 @@ func run(args []string) error {
 	switch args[0] {
 	case "migrate":
 		return store.Migrate(setupCtx)
+	case "staff-accounts":
+		return store.SetStaffEnabled(setupCtx, args[1], args[2] == "on")
 	case "provision":
 		var data postgres.Setup
 		decoder := json.NewDecoder(io.LimitReader(os.Stdin, 1<<20))
@@ -72,7 +76,13 @@ func run(args []string) error {
 			return errors.New("IGLUU_COOKIE_SECURE deve ser true ou false")
 		}
 	}
-	handler, err := withWeb(httpapi.New(store, secureCookie), config("WEB_DIST"))
+	if !secureCookie {
+		host, _, err := net.SplitHostPort(address)
+		if err != nil || !net.ParseIP(host).IsLoopback() {
+			return errors.New("IGLUU_COOKIE_SECURE=false exige um endereço de loopback em IGLUU_LISTEN_ADDR")
+		}
+	}
+	handler, err := httpapi.New(store, secureCookie, config("PUBLIC_ORIGIN"))
 	if err != nil {
 		return err
 	}

@@ -8,9 +8,10 @@ import (
 )
 
 type Credentials struct {
-	ID   string
-	Salt []byte
-	Hash []byte
+	ID                string
+	Salt              []byte
+	Hash              []byte
+	TemporaryPassword bool
 }
 
 const SessionCookie = "igluu_session"

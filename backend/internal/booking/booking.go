@@ -219,3 +219,16 @@ func (s Scheduler) Reserve(ctx context.Context, slug string, request Request) (C
 	}
 	return result, err
 }
+
+// PanelAccess describes the caller's membership for a single business.
+type PanelAccess struct {
+	Role         string `json:"role"`
+	StaffEnabled bool   `json:"staffEnabled"`
+	HasStaff     bool   `json:"hasStaff"`
+}
+
+type StaffAccount struct {
+	Name            string `json:"name"`
+	Email           string `json:"email"`
+	PasswordPending bool   `json:"passwordPending"`
+}

@@ -7,26 +7,41 @@ import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const web = join(root, "apps/web");
-const cli = join(web, "node_modules/@angular/cli/bin/ng.js");
+const cli = join(web, "node_modules/next/dist/bin/next");
+const webPort = 3000;
 const port = 5432;
 const project = "igluu-dev";
 const database = process.env.IGLUU_POSTGRES_DB || "igluu";
 const user = process.env.IGLUU_POSTGRES_USER || "igluu";
 const password = process.env.IGLUU_POSTGRES_PASSWORD || "igluu-local-db";
 const ownerPassword = "igluu-demo-local";
-const webOrigin = "http://127.0.0.1:4200";
+const webOrigin = `http://127.0.0.1:${webPort}`;
 
-const env = {
-  ...process.env,
+const commonEnv = Object.fromEntries(
+  Object.entries(process.env).filter(
+    ([name]) =>
+      !(
+        /^(?:IGLUU|BOOKINFY)_(?:DATABASE_URL|TEST_DATABASE_URL|OWNER_PASSWORD|POSTGRES_.*)$/.test(
+          name,
+        ) || ["DATABASE_URL", "PGPASSWORD", "POSTGRES_PASSWORD"].includes(name)
+      ),
+  ),
+);
+const composeEnv = {
   IGLUU_POSTGRES_DB: database,
   IGLUU_POSTGRES_USER: user,
   IGLUU_POSTGRES_PASSWORD: password,
   IGLUU_POSTGRES_VOLUME: `${project}_igluu-db`,
   IGLUU_POSTGRES_EXTERNAL_VOLUME: "false",
+};
+const databaseEnv = {
   IGLUU_DATABASE_URL: `postgres://${encodeURIComponent(user)}:${encodeURIComponent(password)}@127.0.0.1:${port}/${encodeURIComponent(database)}?sslmode=disable`,
+};
+const apiEnv = {
+  ...databaseEnv,
   IGLUU_LISTEN_ADDR: "127.0.0.1:8080",
   IGLUU_COOKIE_SECURE: "false",
-  IGLUU_WEB_DIST: "",
+  IGLUU_PUBLIC_ORIGIN: "",
 };
 
 const sites = [
@@ -76,7 +91,7 @@ function run(
   return new Promise((resolve, reject) => {
     const child = spawn(command, args, {
       cwd,
-      env: { ...env, ...extraEnv },
+      env: { ...commonEnv, ...extraEnv },
       stdio: [
         input === undefined ? "inherit" : "pipe",
         capture ? "pipe" : "inherit",
@@ -118,11 +133,11 @@ function compose(args, options) {
   return run(
     "docker",
     ["compose", "-p", project, "-f", "backend/compose.yaml", ...args],
-    options,
+    { ...options, extraEnv: composeEnv },
   );
 }
 
-async function setup(binary) {
+async function setup(binary, selectedSites) {
   const slugs = await compose(
     [
       "exec",
@@ -141,7 +156,7 @@ async function setup(binary) {
   );
   const existing = new Set(slugs.trim().split("\n"));
 
-  for (const site of sites) {
+  for (const site of selectedSites) {
     if (existing.has(site.slug)) {
       console.log(`${site.name} já está provisionado.`);
       continue;
@@ -170,33 +185,39 @@ async function setup(binary) {
           { name: site.professional, serviceKeys: ["principal"] },
         ],
       }),
-      extraEnv: { IGLUU_OWNER_PASSWORD: ownerPassword },
+      extraEnv: { ...databaseEnv, IGLUU_OWNER_PASSWORD: ownerPassword },
     });
-    console.log(
-      `${site.name} | ${site.email} | senha de demonstração ${ownerPassword}`,
-    );
+    console.log(`${site.name} provisionado.`);
   }
 }
 
-async function serve(binary, selectedSites) {
+async function serveWeb(selectedSites, site, binary) {
   if (!existsSync(cli)) await run("npm", ["ci"], { cwd: web });
 
   for (const { slug, name } of selectedSites) {
-    const url = `${webOrigin}/empresas/${slug}/`;
-    console.log(`${name} | ${url} | painel ${url}admin`);
+    const url = `${webOrigin}/empresas/${slug}`;
+    console.log(`${name} | ${url} | painel ${url}/admin`);
   }
 
   const apps = [
-    run(binary, ["serve"]),
     run(
       process.execPath,
-      [cli, "serve", "--host", "127.0.0.1", "--port", "4200"],
+      [cli, "dev", "--hostname", "127.0.0.1", "--port", String(webPort)],
       {
         cwd: web,
-        extraEnv: { NG_CLI_ANALYTICS: "false" },
+        extraEnv: {
+          IGLUU_DEV_SITE: site || "",
+          ...(binary
+            ? {
+                IGLUU_API_URL: "http://127.0.0.1:8080",
+                IGLUU_PUBLIC_ORIGIN: "",
+              }
+            : {}),
+        },
       },
     ),
   ];
+  if (binary) apps.push(run(binary, ["serve"], { extraEnv: apiEnv }));
   try {
     await Promise.race(apps);
   } finally {
@@ -211,15 +232,19 @@ async function main(action) {
     return;
   }
 
-  const site = process.env.SITE;
-  const selectedSites =
-    action === "dev" && site
-      ? sites.filter(({ slug }) => slug === site)
-      : sites;
+  const site = action === "backend" ? undefined : process.env.SITE;
+  const selectedSites = site
+    ? sites.filter(({ slug }) => slug === site)
+    : sites;
   if (selectedSites.length === 0) {
     throw new Error(
       `SITE deve ser ${sites.map(({ slug }) => slug).join(" ou ")}.`,
     );
+  }
+
+  if (action === "web") {
+    await serveWeb(selectedSites, site);
+    return;
   }
 
   await compose(["up", "-d", "--wait", "db"]);
@@ -232,9 +257,11 @@ async function main(action) {
     await run("go", ["build", "-o", binary, "./cmd/main"], {
       cwd: join(root, "backend"),
     });
-    await run(binary, ["migrate"]);
-    if (action === "setup") await setup(binary);
-    else await serve(binary, selectedSites);
+    await run(binary, ["migrate"], { extraEnv: databaseEnv });
+    if (action === "setup") await setup(binary, selectedSites);
+    else if (action === "backend")
+      await run(binary, ["serve"], { extraEnv: apiEnv });
+    else await serveWeb(selectedSites, site, binary);
   } finally {
     await rm(buildDir, { recursive: true, force: true });
   }

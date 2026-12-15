@@ -19,7 +19,7 @@ type Business = {
   summary: string;
 };
 
-export const businesses: Business[] = [
+const catalog: Business[] = [
   {
     slug: "studio-aurora",
     name: "Studio Aurora",
@@ -38,3 +38,7 @@ export const businesses: Business[] = [
     summary: "Corte com finalização personalizada e cuidados com a pele.",
   },
 ];
+
+const site = process.env.IGLUU_DEV_SITE || process.env.SITE;
+export const businesses = site ? catalog.filter(({ slug }) => slug === site) : catalog;
+if (businesses.length === 0) throw new Error("SITE deve ser studio-aurora ou aurora-jardins.");

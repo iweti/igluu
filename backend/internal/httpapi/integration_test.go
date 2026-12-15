@@ -3,6 +3,8 @@ package httpapi_test
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/base64"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -56,10 +58,19 @@ func testStore(t *testing.T) postgres.Store {
 	}
 	t.Cleanup(pool.Close)
 	store := postgres.Store{DB: pool}
-	if err := store.Migrate(ctx); err != nil {
+	initial, err := os.ReadFile("../postgres/001_initial.sql")
+	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := pool.Exec(ctx, "ALTER TABLE igluu_migrations RENAME TO bookinfy_migrations"); err != nil {
+	if _, err := pool.Exec(ctx, string(initial)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `
+		CREATE TABLE bookinfy_migrations (version integer PRIMARY KEY);
+		INSERT INTO bookinfy_migrations VALUES (1);
+		INSERT INTO businesses (slug, name, opens_at, closes_at, weekdays)
+		VALUES ('legacy', 'Empresa anterior', 540, 660, '{1}')
+	`); err != nil {
 		t.Fatal(err)
 	}
 	if err := store.Migrate(ctx); err != nil {
@@ -68,12 +79,22 @@ func testStore(t *testing.T) postgres.Store {
 	if err := store.Migrate(ctx); err != nil {
 		t.Fatal(err)
 	}
+	var enabled bool
+	if err := pool.QueryRow(ctx, "SELECT staff_accounts_enabled FROM businesses WHERE slug = 'legacy'").Scan(&enabled); err != nil || enabled {
+		t.Fatalf("a migração deve preservar a empresa e manter a habilitação desligada: %v", err)
+	}
+	if _, err := pool.Exec(ctx, "DELETE FROM businesses WHERE slug = 'legacy'"); err != nil {
+		t.Fatal(err)
+	}
 	return store
 }
 
 func TestBookingConcurrencyAndOwnerIsolation(t *testing.T) {
 	store := testStore(t)
-	handler := httpapi.New(store, false)
+	handler, err := httpapi.New(store, false, "")
+	if err != nil {
+		t.Fatal(err)
+	}
 	const password = "local-example-test-password"
 	for _, slug := range []string{"aurora", "brisa"} {
 		setup := postgres.Setup{
@@ -87,7 +108,7 @@ func TestBookingConcurrencyAndOwnerIsolation(t *testing.T) {
 		}
 	}
 
-	send := func(method, path string, value any, cookie *http.Cookie) *httptest.ResponseRecorder {
+	send := func(method, path string, value any, cookies ...*http.Cookie) *httptest.ResponseRecorder {
 		var body bytes.Buffer
 		if value != nil {
 			if err := json.NewEncoder(&body).Encode(value); err != nil {
@@ -98,8 +119,10 @@ func TestBookingConcurrencyAndOwnerIsolation(t *testing.T) {
 		if value != nil {
 			request.Header.Set("Content-Type", "application/json")
 		}
-		if cookie != nil {
-			request.AddCookie(cookie)
+		for _, cookie := range cookies {
+			if cookie != nil {
+				request.AddCookie(cookie)
+			}
 		}
 		response := httptest.NewRecorder()
 		handler.ServeHTTP(response, request)
@@ -198,4 +221,40 @@ func TestBookingConcurrencyAndOwnerIsolation(t *testing.T) {
 		t.Fatal("o logout deve expirar o cookie anterior")
 	}
 	check(send("GET", agenda+"aurora/agenda?date="+date, nil, cookie), 401, nil)
+
+	user, err := store.UserByEmail(t.Context(), "aurora@example.com")
+	if err != nil {
+		t.Fatal(err)
+	}
+	session := func(name string, marker byte) *http.Cookie {
+		t.Helper()
+		token := bytes.Repeat([]byte{marker}, 32)
+		hash := sha256.Sum256(token)
+		if err := store.CreateSession(t.Context(), user.ID, hash[:], time.Now().Add(time.Hour), nil, false); err != nil {
+			t.Fatal(err)
+		}
+		return &http.Cookie{Name: name, Value: base64.RawURLEncoding.EncodeToString(token)}
+	}
+	current := session("igluu_session", 1)
+	legacy := session("bookinfy_session", 2)
+	check(send("GET", "/v1/session", nil, current), 200, nil)
+	check(send("GET", "/v1/session", nil, legacy), 200, nil)
+	rotation := send("POST", "/v1/session", map[string]string{"email": "aurora@example.com", "password": password}, current, legacy)
+	check(rotation, 200, nil)
+	check(send("GET", "/v1/session", nil, current), 401, nil)
+	check(send("GET", "/v1/session", nil, legacy), 401, nil)
+	rotated := rotation.Result().Cookies()
+	if len(rotated) != 2 || rotated[1].Name != legacy.Name || rotated[1].MaxAge >= 0 {
+		t.Fatal("a rotação deve emitir o cookie atual e expirar o anterior")
+	}
+	legacy = session("bookinfy_session", 3)
+	check(send("GET", "/v1/session", nil, rotated[0]), 200, nil)
+	check(send("GET", "/v1/session", nil, legacy), 200, nil)
+	logout = send("DELETE", "/v1/session", nil, rotated[0], legacy)
+	check(logout, 200, nil)
+	if cleared := logout.Result().Cookies(); len(cleared) != 2 || cleared[0].MaxAge >= 0 || cleared[1].MaxAge >= 0 {
+		t.Fatal("o logout deve expirar os dois cookies apresentados")
+	}
+	check(send("GET", "/v1/session", nil, rotated[0]), 401, nil)
+	check(send("GET", "/v1/session", nil, legacy), 401, nil)
 }

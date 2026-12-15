@@ -17,6 +17,9 @@ import (
 //go:embed 001_initial.sql
 var initialSchema string
 
+//go:embed 002_staff.sql
+var staffSchema string
+
 type Store struct {
 	DB *pgxpool.Pool
 }
@@ -41,15 +44,23 @@ func (s Store) Migrate(ctx context.Context) error {
 		if _, err := tx.Exec(ctx, "CREATE TABLE IF NOT EXISTS igluu_migrations (version integer PRIMARY KEY)"); err != nil {
 			return err
 		}
-		var applied bool
-		if err := tx.QueryRow(ctx, "SELECT EXISTS (SELECT FROM igluu_migrations WHERE version = 1)").Scan(&applied); err != nil || applied {
-			return err
+		for index, schema := range []string{initialSchema, staffSchema} {
+			version := index + 1
+			var applied bool
+			if err := tx.QueryRow(ctx, "SELECT EXISTS (SELECT FROM igluu_migrations WHERE version = $1)", version).Scan(&applied); err != nil {
+				return err
+			}
+			if applied {
+				continue
+			}
+			if _, err := tx.Exec(ctx, schema); err != nil {
+				return err
+			}
+			if _, err := tx.Exec(ctx, "INSERT INTO igluu_migrations (version) VALUES ($1)", version); err != nil {
+				return err
+			}
 		}
-		if _, err := tx.Exec(ctx, initialSchema); err != nil {
-			return err
-		}
-		_, err := tx.Exec(ctx, "INSERT INTO igluu_migrations (version) VALUES (1)")
-		return err
+		return nil
 	})
 }
 
@@ -72,7 +83,7 @@ func (s Store) Businesses(ctx context.Context, userID string) ([]booking.Busines
 	query := "SELECT " + businessFields + " FROM businesses b ORDER BY b.name, b.slug"
 	var args []any
 	if userID != "" {
-		query = "SELECT " + businessFields + " FROM businesses b JOIN business_memberships m ON m.business_id = b.id WHERE m.user_id = $1 AND m.role = 'owner' ORDER BY b.name, b.slug"
+		query = "SELECT " + businessFields + " FROM businesses b JOIN business_memberships m ON m.business_id = b.id WHERE m.user_id = $1 ORDER BY b.name, b.slug"
 		args = append(args, userID)
 	}
 	rows, err := s.DB.Query(ctx, query, args...)
@@ -226,12 +237,12 @@ func (s Store) Agenda(ctx context.Context, userID, slug string, day time.Time) (
 	var businessID string
 	err := s.DB.QueryRow(ctx, `
 		SELECT b.id FROM businesses b JOIN business_memberships m ON m.business_id = b.id
-		WHERE b.slug = $1 AND m.user_id = $2 AND m.role = 'owner'`, slug, userID).Scan(&businessID)
+		WHERE b.slug = $1 AND m.user_id = $2`, slug, userID).Scan(&businessID)
 	if err != nil {
 		return nil, notFound(err)
 	}
 	rows, err := s.DB.Query(ctx, "SELECT "+confirmationFields+", a.customer_name, a.status "+appointmentJoins+`
-		JOIN business_memberships m ON m.business_id = a.business_id AND m.user_id = $2 AND m.role = 'owner'
+		JOIN business_memberships m ON m.business_id = a.business_id AND m.user_id = $2
 		WHERE a.business_id = $1 AND a.starts_at >= $3 AND a.starts_at < $4
 		ORDER BY a.starts_at, p.name, a.id`, businessID, userID, day, day.AddDate(0, 0, 1))
 	if err != nil {
@@ -246,27 +257,27 @@ func (s Store) Agenda(ctx context.Context, userID, slug string, day time.Time) (
 
 func (s Store) UserByEmail(ctx context.Context, email string) (auth.Credentials, error) {
 	var user auth.Credentials
-	err := s.DB.QueryRow(ctx, "SELECT id, password_salt, password_hash FROM users WHERE email = $1", email).
-		Scan(&user.ID, &user.Salt, &user.Hash)
+	err := s.DB.QueryRow(ctx, "SELECT id, password_salt, password_hash, temporary_password FROM users WHERE email = $1", email).
+		Scan(&user.ID, &user.Salt, &user.Hash, &user.TemporaryPassword)
 	return user, notFound(err)
 }
 
-func (s Store) CreateSession(ctx context.Context, userID string, tokenHash []byte, expiry time.Time, previous []byte) error {
+func (s Store) CreateSession(ctx context.Context, userID string, tokenHash []byte, expiry time.Time, previous [][]byte, passwordChangeOnly bool) error {
 	_, err := s.DB.Exec(ctx, `
 		WITH revoked AS (
-			DELETE FROM sessions WHERE token_hash = $4 OR (user_id = $1 AND expires_at <= now())
+			DELETE FROM sessions WHERE token_hash = ANY($4::bytea[]) OR (user_id = $1 AND expires_at <= now())
 		)
-		INSERT INTO sessions (user_id, token_hash, expires_at) VALUES ($1, $2, $3)`, userID, tokenHash, expiry, previous)
+		INSERT INTO sessions (user_id, token_hash, expires_at, password_change_only) VALUES ($1, $2, $3, $5)`, userID, tokenHash, expiry, previous, passwordChangeOnly)
 	return err
 }
 
 func (s Store) SessionUser(ctx context.Context, tokenHash []byte) (string, error) {
 	var id string
-	err := s.DB.QueryRow(ctx, "SELECT user_id FROM sessions WHERE token_hash = $1 AND expires_at > now()", tokenHash).Scan(&id)
+	err := s.DB.QueryRow(ctx, "SELECT user_id FROM sessions WHERE token_hash = $1 AND expires_at > now() AND NOT password_change_only", tokenHash).Scan(&id)
 	return id, notFound(err)
 }
 
-func (s Store) DeleteSession(ctx context.Context, tokenHash []byte) error {
-	_, err := s.DB.Exec(ctx, "DELETE FROM sessions WHERE token_hash = $1", tokenHash)
+func (s Store) DeleteSessions(ctx context.Context, tokenHashes [][]byte) error {
+	_, err := s.DB.Exec(ctx, "DELETE FROM sessions WHERE token_hash = ANY($1::bytea[])", tokenHashes)
 	return err
 }

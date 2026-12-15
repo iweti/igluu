@@ -25,10 +25,11 @@ type ProvisionProfessional struct {
 }
 
 type Setup struct {
-	Business      booking.Business        `json:"business"`
-	OwnerEmail    string                  `json:"ownerEmail"`
-	Services      []ProvisionService      `json:"services"`
-	Professionals []ProvisionProfessional `json:"professionals"`
+	StaffAccountsEnabled bool                    `json:"staffAccountsEnabled,omitempty"`
+	Business             booking.Business        `json:"business"`
+	OwnerEmail           string                  `json:"ownerEmail"`
+	Services             []ProvisionService      `json:"services"`
+	Professionals        []ProvisionProfessional `json:"professionals"`
 }
 
 func (s Store) Provision(ctx context.Context, setup Setup, password string) error {
@@ -51,9 +52,9 @@ func (s Store) Provision(ctx context.Context, setup Setup, password string) erro
 	return pgx.BeginFunc(ctx, s.DB, func(tx pgx.Tx) error {
 		var businessID, userID string
 		if err := tx.QueryRow(ctx, `
-			INSERT INTO businesses (slug, name, address, city, opens_at, closes_at, weekdays)
-			VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
-			b.Slug, b.Name, b.Address, b.City, b.OpensAt, b.ClosesAt, b.Weekdays).Scan(&businessID); err != nil {
+			INSERT INTO businesses (slug, name, address, city, opens_at, closes_at, weekdays, staff_accounts_enabled)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
+			b.Slug, b.Name, b.Address, b.City, b.OpensAt, b.ClosesAt, b.Weekdays, setup.StaffAccountsEnabled).Scan(&businessID); err != nil {
 			return err
 		}
 		// Preserve credentials when provisioning another business for an existing owner.
@@ -63,7 +64,7 @@ func (s Store) Provision(ctx context.Context, setup Setup, password string) erro
 			return err
 		}
 		var currentSalt, currentHash []byte
-		if err := tx.QueryRow(ctx, "SELECT id, password_salt, password_hash FROM users WHERE email = $1", email).
+		if err := tx.QueryRow(ctx, "SELECT id, password_salt, password_hash FROM users WHERE email = $1 AND NOT temporary_password", email).
 			Scan(&userID, &currentSalt, &currentHash); err != nil {
 			return err
 		}

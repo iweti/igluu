@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
@@ -17,7 +18,6 @@ import (
 
 	"github.com/iweti/igluu-platform/backend/internal/auth"
 	"github.com/iweti/igluu-platform/backend/internal/booking"
-	"golang.org/x/time/rate"
 )
 
 type Store interface {
@@ -26,35 +26,56 @@ type Store interface {
 	Catalog(context.Context, string) (booking.Catalog, error)
 	Agenda(context.Context, string, string, time.Time) ([]booking.AgendaItem, error)
 	UserByEmail(context.Context, string) (auth.Credentials, error)
-	CreateSession(context.Context, string, []byte, time.Time, []byte) error
+	CreateSession(context.Context, string, []byte, time.Time, [][]byte, bool) error
 	SessionUser(context.Context, []byte) (string, error)
-	DeleteSession(context.Context, []byte) error
+	DeleteSessions(context.Context, [][]byte) error
+	PanelAccess(context.Context, string, string) (booking.PanelAccess, error)
+	Staff(context.Context, string, string) ([]booking.StaffAccount, error)
+	CreateStaff(context.Context, string, string, string, string, []byte, []byte) error
+	TemporarySession(context.Context, []byte) ([]byte, []byte, error)
+	ReplaceTemporaryPassword(context.Context, []byte, []byte, []byte, []byte, time.Time) error
 }
 
 type handler struct {
 	store        Store
 	booking      booking.Scheduler
-	loginLimit   *rate.Limiter
+	loginLimit   *requestLimiter
+	reserveLimit *requestLimiter
 	secureCookie bool
+	publicOrigin string
 }
 
-func New(store Store, secureCookie bool) http.Handler {
-	h := handler{store: store, booking: booking.NewScheduler(store), loginLimit: rate.NewLimiter(4, 8), secureCookie: secureCookie}
+func New(store Store, secureCookie bool, publicOrigin string) (http.Handler, error) {
+	if publicOrigin != "" {
+		origin := parsePublicOrigin(publicOrigin, !secureCookie)
+		if origin == nil || (!secureCookie && !loopbackHost(origin.Hostname())) {
+			return nil, errors.New("IGLUU_PUBLIC_ORIGIN deve ser HTTPS com cookie seguro ou uma origem local")
+		}
+		publicOrigin = origin.String()
+	}
+	h := handler{
+		store: store, booking: booking.NewScheduler(store), secureCookie: secureCookie, publicOrigin: publicOrigin,
+		loginLimit:   newRequestLimiter(4, 8, 1, 3),
+		reserveLimit: newRequestLimiter(20, 40, 2, 12),
+	}
 	mux := http.NewServeMux()
-	sessionProtection := http.NewCrossOriginProtection()
-	sessionProtection.SetDenyHandler(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		fail(w, http.StatusForbidden, "Origem da solicitação não autorizada.")
-	}))
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { write(w, http.StatusOK, map[string]bool{"ok": true}) })
 	mux.HandleFunc("GET /v1/public/businesses", h.publicBusinesses)
 	mux.HandleFunc("GET /v1/public/businesses/{slug}", h.catalog)
 	mux.HandleFunc("GET /v1/public/businesses/{slug}/slots", h.slots)
 	mux.HandleFunc("POST /v1/public/businesses/{slug}/appointments", h.reserve)
-	mux.Handle("POST /v1/session", sessionProtection.Handler(http.HandlerFunc(h.login)))
+	mux.HandleFunc("POST /v1/session", h.protectSession(h.login))
 	mux.HandleFunc("GET /v1/session", h.me)
-	mux.Handle("DELETE /v1/session", sessionProtection.Handler(http.HandlerFunc(h.logout)))
+	mux.HandleFunc("DELETE /v1/session", h.protectSession(h.logout))
 	mux.HandleFunc("GET /v1/owner/businesses/{slug}/agenda", h.agenda)
-	return mux
+	mux.HandleFunc("POST /v1/session/password", h.protectSession(h.changeTemporaryPassword))
+	mux.HandleFunc("GET /v1/session/password", h.temporaryPasswordStatus)
+	mux.HandleFunc("GET /v1/panel/businesses/{slug}/access", h.panelAccess)
+	mux.HandleFunc("GET /v1/owner/businesses/{slug}/staff", h.listStaff)
+	mux.HandleFunc("POST /v1/owner/businesses/{slug}/staff", h.protectSession(h.createStaff))
+	mux.HandleFunc("GET /v1/owner/businesses/{slug}/slots", h.ownerSlots)
+	mux.HandleFunc("POST /v1/owner/businesses/{slug}/appointments", h.protectSession(h.createAppointment))
+	return mux, nil
 }
 
 func write(w http.ResponseWriter, status int, data any) {
@@ -121,7 +142,13 @@ func (h handler) reserve(w http.ResponseWriter, r *http.Request) {
 	if !decode(w, r, &request) {
 		return
 	}
-	result, err := h.booking.Reserve(r.Context(), r.PathValue("slug"), request)
+	slug := r.PathValue("slug")
+	slugKey := sha256.Sum256([]byte(slug))
+	if !h.reserveLimit.allow(limitKey{subject: string(slugKey[:]), peer: requestPeer(r)}) {
+		rateLimited(w)
+		return
+	}
+	result, err := h.booking.Reserve(r.Context(), slug, request)
 	respond(w, result, err, http.StatusCreated)
 }
 
@@ -143,12 +170,29 @@ func sessionHash(r *http.Request) []byte {
 	if err != nil {
 		return nil
 	}
+	return cookieHash(cookie)
+}
+
+func cookieHash(cookie *http.Cookie) []byte {
 	token, err := base64.RawURLEncoding.DecodeString(cookie.Value)
 	if err != nil || len(token) != 32 {
 		return nil
 	}
 	hash := sha256.Sum256(token)
 	return hash[:]
+}
+
+func presentedSessions(r *http.Request) [][]byte {
+	var hashes [][]byte
+	for _, name := range []string{auth.SessionCookie, legacySessionCookie} {
+		if cookie, err := r.Cookie(name); err == nil {
+			hash := cookieHash(cookie)
+			if hash != nil && (len(hashes) == 0 || !bytes.Equal(hash, hashes[0])) {
+				hashes = append(hashes, hash)
+			}
+		}
+	}
+	return hashes
 }
 
 func (h handler) login(w http.ResponseWriter, r *http.Request) {
@@ -159,14 +203,13 @@ func (h handler) login(w http.ResponseWriter, r *http.Request) {
 	if !decode(w, r, &input) {
 		return
 	}
-	if !h.loginLimit.Allow() {
-		w.Header().Set("Retry-After", "1")
-		fail(w, http.StatusTooManyRequests, "Aguarde um instante e tente novamente.")
-		return
-	}
 	email := strings.ToLower(strings.TrimSpace(input.Email))
 	if len(email) > 254 || len(input.Password) > 256 || email == "" || input.Password == "" {
 		fail(w, http.StatusUnauthorized, "E-mail ou senha inválidos.")
+		return
+	}
+	if !h.loginLimit.allow(limitKey{subject: email, peer: requestPeer(r), origin: h.publicOrigin}) {
+		rateLimited(w)
 		return
 	}
 	user, err := h.store.UserByEmail(r.Context(), email)
@@ -189,13 +232,13 @@ func (h handler) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	hash := sha256.Sum256(token[:])
-	if err := h.store.CreateSession(r.Context(), user.ID, hash[:], time.Now().Add(sessionDuration), sessionHash(r)); err != nil {
+	if err := h.store.CreateSession(r.Context(), user.ID, hash[:], time.Now().Add(sessionDuration), presentedSessions(r), user.TemporaryPassword); err != nil {
 		respond(w, nil, err, http.StatusOK)
 		return
 	}
 	http.SetCookie(w, h.cookie(auth.SessionCookie, base64.RawURLEncoding.EncodeToString(token[:]), int(sessionDuration/time.Second)))
 	h.clearLegacyCookie(w, r)
-	write(w, http.StatusOK, map[string]bool{"ok": true})
+	write(w, http.StatusOK, map[string]bool{"ok": true, "passwordChangeRequired": user.TemporaryPassword})
 }
 
 func (h handler) loggedIn(w http.ResponseWriter, r *http.Request) (string, bool) {
@@ -222,8 +265,8 @@ func (h handler) me(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h handler) logout(w http.ResponseWriter, r *http.Request) {
-	if hash := sessionHash(r); hash != nil {
-		if err := h.store.DeleteSession(r.Context(), hash); err != nil {
+	if hashes := presentedSessions(r); len(hashes) > 0 {
+		if err := h.store.DeleteSessions(r.Context(), hashes); err != nil {
 			respond(w, nil, err, http.StatusOK)
 			return
 		}
