@@ -4,12 +4,14 @@ export const companies = [
     name: 'Studio Aurora',
     title: 'Barbearia',
     location: 'Centro · São Paulo, SP',
+    contactEmail: 'studio-aurora@example.test',
   },
   {
     slug: 'aurora-jardins',
     name: 'Aurora Jardins',
     title: 'Salão e estética',
     location: 'Jardins · São Paulo, SP',
+    contactEmail: 'aurora-jardins@example.test',
   },
 ] as const;
 

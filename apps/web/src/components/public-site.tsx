@@ -1,6 +1,5 @@
-import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { companyPath, type Company } from '@/lib/companies';
+import type { Company } from '@/lib/companies';
 
 export function SiteShell({ company, children }: { company: Company; children: ReactNode }) {
   return (
@@ -30,11 +29,35 @@ export function SiteShell({ company, children }: { company: Company; children: R
             >
               Horários
             </a>
+            <a
+              className="inline-flex min-h-11 items-center font-semibold underline-offset-[0.2em] hover:underline"
+              href="#contato"
+            >
+              Contato
+            </a>
           </nav>
         </div>
       </header>
       <main id="conteudo" tabIndex={-1}>
         {children}
+        <section
+          id="contato"
+          aria-labelledby="titulo-contato"
+          className="border-site-line border-bs"
+        >
+          <div className="site-container py-8">
+            <h2
+              id="titulo-contato"
+              className="font-heading mb-3 text-[length:clamp(1.9rem,4vw,2.75rem)] leading-[1.15] font-semibold"
+            >
+              Contato
+            </h2>
+            <a className="underline underline-offset-4" href={`mailto:${company.contactEmail}`}>
+              {company.contactEmail}
+            </a>
+            <p className="mt-1 text-sm">Endereço de e-mail demonstrativo.</p>
+          </div>
+        </section>
       </main>
       <footer className="border-site-line border-bs">
         <div className="site-container flex flex-wrap items-center justify-between gap-x-6 gap-y-1 py-5 text-[0.9rem]">
@@ -42,13 +65,6 @@ export function SiteShell({ company, children }: { company: Company; children: R
             {company.name} · {company.location}
           </p>
           <p>Site demonstrativo Igluu</p>
-          <Link
-            className="underline underline-offset-4"
-            href={`${companyPath(company.slug)}/admin`}
-            prefetch={false}
-          >
-            Área administrativa
-          </Link>
         </div>
       </footer>
     </div>

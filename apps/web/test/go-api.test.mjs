@@ -128,6 +128,14 @@ test('Next preserva o contrato de sessão e agenda da API Go', { timeout: 30_000
   assert.equal(booking.status, 200);
   assert.match(await booking.text(), /Sou cliente.*Sou prestador/s);
 
+  for (const slug of ['studio-aurora', 'aurora-jardins']) {
+    const site = await fetch(origin + '/empresas/' + slug);
+    assert.equal(site.status, 200);
+    const html = await site.text();
+    assert.ok(html.includes(`href="mailto:${slug}@example.test"`));
+    assert.doesNotMatch(html, /href="[^"]*\/(?:admin|agendamento)(?:[/"?]|$)/);
+  }
+
   const health = await fetch(origin + '/api/healthz');
   assert.equal(health.status, 200);
   assert.equal(health.headers.get('cache-control'), 'no-store');
