@@ -82,7 +82,12 @@ test('Next preserva o contrato de sessão e agenda da API Go', { timeout: 30_000
     process.execPath,
     ['node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '--port', String(port)],
     {
-      env: { ...process.env, IGLUU_API_URL: upstream, IGLUU_PUBLIC_ORIGIN: origin },
+      env: {
+        ...process.env,
+        IGLUU_API_URL: upstream,
+        IGLUU_PUBLIC_ORIGIN: origin,
+        IGLUU_API_PREVIEW_BYPASS: 'preview-fixture',
+      },
       stdio: ['ignore', 'pipe', 'pipe'],
     },
   );
@@ -119,6 +124,7 @@ test('Next preserva o contrato de sessão e agenda da API Go', { timeout: 30_000
       origin,
       'content-type': 'application/json',
       cookie: 'analytics=example; igluu_session=old; bookinfy_session=legacy',
+      'x-vercel-protection-bypass': 'browser-fixture',
     },
     body: credentials,
   });
@@ -130,6 +136,8 @@ test('Next preserva o contrato de sessão e agenda da API Go', { timeout: 30_000
   assert.equal(requests[0].headers.cookie, 'igluu_session=old; bookinfy_session=legacy');
   assert.equal(requests[0].headers.host, new URL(upstream).host);
   assert.equal(requests[0].headers.origin, origin);
+  assert.equal(requests[0].headers['x-vercel-protection-bypass'], 'preview-fixture');
+  assert.equal(login.headers.get('x-vercel-protection-bypass'), null);
 
   const owner = { cookie: 'analytics=example; igluu_session=fixture' };
   const access = await fetch(origin + session, { headers: owner });
@@ -143,6 +151,7 @@ test('Next preserva o contrato de sessão e agenda da API Go', { timeout: 30_000
   assert.match(panelContent, /Funcionários/);
   assert.match(panelContent, /Novo agendamento/);
   assert.equal(requests.at(-1).headers.cookie, 'igluu_session=fixture');
+  assert.equal(requests.at(-1).headers['x-vercel-protection-bypass'], 'preview-fixture');
 
   const agenda = await fetch(origin + ownAgenda, { headers: owner });
   assert.deepEqual(await agenda.json(), [{ customerName: 'Cliente demonstração' }]);

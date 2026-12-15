@@ -32,6 +32,14 @@ function apiUrl(path: string) {
   return new URL(path, originUrl(process.env.IGLUU_API_URL || 'http://127.0.0.1:8080'));
 }
 
+function apiHeaders(cookie?: string) {
+  const headers: Record<string, string> = {};
+  if (cookie) headers.cookie = cookie;
+  const previewKey = process.env.IGLUU_API_PREVIEW_BYPASS;
+  if (previewKey) headers['x-vercel-protection-bypass'] = previewKey;
+  return headers;
+}
+
 function allowedCookieName(cookie: string) {
   const equals = cookie.indexOf('=');
   return equals > 0 && sessionCookies.includes(cookie.slice(0, equals).trim());
@@ -47,7 +55,7 @@ export function sessionCookieHeader(cookie: string | null) {
 
 export function fetchGo(path: string, cookie: string) {
   return fetch(apiUrl(path), {
-    headers: { cookie },
+    headers: apiHeaders(cookie),
     cache: 'no-store',
     redirect: 'error',
     signal: AbortSignal.timeout(8000),
@@ -87,9 +95,7 @@ export async function forwardToGo(request: Request, path: string) {
       return proxyError(403, 'Origem da solicitação não autorizada.');
     }
 
-    const headers: Record<string, string> = {};
-    const cookie = sessionCookieHeader(request.headers.get('cookie'));
-    if (cookie) headers.cookie = cookie;
+    const headers = apiHeaders(sessionCookieHeader(request.headers.get('cookie')));
     if (isWrite) {
       for (const name of ['origin', 'sec-fetch-site', 'content-type']) {
         const value = request.headers.get(name);
