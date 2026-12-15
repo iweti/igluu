@@ -31,10 +31,6 @@ export function publishedCompanies() {
   return [company] as const;
 }
 
-export function defaultCompany() {
-  return publishedCompanies()[0];
-}
-
 export function loginPath(slug: string, notice?: 'acesso' | 'conexao') {
   return `${companyPath(slug)}/admin/login${notice ? `?aviso=${notice}` : ''}`;
 }

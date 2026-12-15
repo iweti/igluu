@@ -9,8 +9,10 @@ const next = process.env.IGLUU_PREVIEW_NEXT_URL || "http://127.0.0.1:3000";
 const go = process.env.IGLUU_PREVIEW_GO_URL || "http://127.0.0.1:8080";
 const webTarget = { target: next, changeOrigin: false };
 const apiTarget = { target: go, changeOrigin: false };
+const webSiteUrl = process.env.WEB_SITE_URL;
 const proxy = {
-  ...(process.env.WEB_SITE_URL ? {} : { "^/(?:empresas|agendamento)(?:/|[?]|$)": webTarget }),
+  ...(webSiteUrl ? {} : { "^/empresas(?:/|[?]|$)": webTarget }),
+  ...(process.env.PLATFORM_URL || webSiteUrl ? {} : { "^/agendamento(?:/|[?]|$)": webTarget }),
   "^/_next/": { ...webTarget, ws: true },
   "^/assets/(?:studio-aurora|aurora-jardins)\\.webp(?:[?]|$)": webTarget,
   "^/v1/session(?:/password)?(?:[?]|$)": webTarget,

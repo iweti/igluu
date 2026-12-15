@@ -194,6 +194,7 @@ async function setup(binary, selectedSites) {
 async function serveWeb(selectedSites, site, binary) {
   if (!existsSync(cli)) await run("npm", ["ci"], { cwd: web });
 
+  console.log(`Agendamento Igluu | ${webOrigin}`);
   for (const { slug, name } of selectedSites) {
     const url = `${webOrigin}/empresas/${slug}`;
     console.log(`${name} | ${url} | painel ${url}/admin`);
