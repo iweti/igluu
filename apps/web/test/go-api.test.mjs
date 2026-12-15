@@ -34,7 +34,9 @@ test('Next preserva o contrato de sessão e agenda da API Go', { timeout: 30_000
       body: Buffer.concat(chunks).toString(),
     });
     response.setHeader('content-type', 'application/json');
-    if (request.method === 'POST' && request.url === session) {
+    if (request.method === 'GET' && request.url === '/healthz') {
+      response.end('{"ok":true}');
+    } else if (request.method === 'POST' && request.url === session) {
       response.setHeader('set-cookie', [savedCookie, clearedLegacy, otherCookie]);
       response.end('{"ok":true}');
     } else if (request.method === 'DELETE' && request.url === session) {
@@ -116,6 +118,12 @@ test('Next preserva o contrato de sessão e agenda da API Go', { timeout: 30_000
     }
   }
   assert.ok(ready, `O servidor Next precisa de um build para o teste.\n${output}`);
+
+  const health = await fetch(origin + '/api/healthz');
+  assert.equal(health.status, 200);
+  assert.equal(health.headers.get('cache-control'), 'no-store');
+  assert.deepEqual(await health.json(), { ok: true, api: 'ready' });
+  assert.equal(requests.pop().headers['x-vercel-protection-bypass'], 'preview-fixture');
 
   const credentials = JSON.stringify({ email: 'owner@example.test', password: 'fixture-password' });
   const login = await fetch(origin + session, {
@@ -210,6 +218,9 @@ test('Next preserva o contrato de sessão e agenda da API Go', { timeout: 30_000
     mock.close(resolve);
     mock.closeAllConnections();
   });
+  const unavailableHealth = await fetch(origin + '/api/healthz');
+  assert.equal(unavailableHealth.status, 503);
+  assert.deepEqual(await unavailableHealth.json(), { ok: false, api: 'unavailable' });
   const disconnected = await fetch(origin + session);
   assert.equal(disconnected.status, 502);
   assert.equal(disconnected.headers.get('cache-control'), 'no-store');
