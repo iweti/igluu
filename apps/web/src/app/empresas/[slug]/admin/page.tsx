@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { AdminShell } from '@/components/admin-shell';
 import { Agenda } from '@/components/agenda';
 import { BookingForm } from '@/components/booking-form';
+import { InitialAgendaForm } from '@/components/initial-agenda-form';
 import { StaffForm } from '@/components/staff-form';
 import { fetchGo, sessionCookieHeader } from '@/lib/go-api';
 import {
@@ -131,12 +132,18 @@ export default async function AdminPage({ params, searchParams }: Props) {
     );
   }
   if (section === 'novo') {
-    const catalog = await getGo(`/v1/public/businesses/${encodeURIComponent(slug)}`, '');
-    content = catalog?.ok ? (
-      <BookingForm slug={slug} today={today} catalog={(await catalog.json()) as BookingCatalog} />
-    ) : (
-      <p role="alert">Não foi possível carregar o catálogo.</p>
-    );
+    const response = await getGo(`/v1/public/businesses/${encodeURIComponent(slug)}`, '');
+    if (response?.ok) {
+      const catalog: BookingCatalog = await response.json();
+      content =
+        catalog.business.closesAt === 0 ? (
+          <InitialAgendaForm slug={slug} />
+        ) : (
+          <BookingForm slug={slug} today={today} catalog={catalog} />
+        );
+    } else {
+      content = <p role="alert">Não foi possível carregar o catálogo.</p>;
+    }
   }
 
   return (

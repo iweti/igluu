@@ -34,6 +34,7 @@ export type PanelAccess = {
 };
 export type StaffAccount = { name: string; email: string; passwordPending: boolean };
 export type BookingCatalog = {
+  business: { closesAt: number };
   services: { id: string; name: string }[];
   professionals: { id: string; name: string; serviceIds: string[] }[];
 };

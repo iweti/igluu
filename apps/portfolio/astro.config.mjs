@@ -25,7 +25,7 @@ const proxy = {
   "^/_next/": { ...webTarget, ws: true },
   "^/assets/(?:studio-aurora|aurora-jardins)\\.webp(?:[?]|$)": webTarget,
   "^/v1/session(?:/password)?(?:[?]|$)": webTarget,
-  "^/v1/owner/businesses/[^/?]+/(?:agenda|staff|appointments(?:/[^/?]+)?|slots)(?:[?]|$)": webTarget,
+  "^/v1/owner/businesses/[^/?]+/(?:agenda|staff|appointments(?:/[^/?]+)?|slots|schedule)(?:[?]|$)": webTarget,
   "^/v1/public(?:/|[?]|$)": apiTarget,
   "^/healthz(?:[?]|$)": apiTarget,
 };

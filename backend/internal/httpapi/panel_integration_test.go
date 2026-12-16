@@ -30,9 +30,12 @@ func TestStaffLifecycleAndOwnerBooking(t *testing.T) {
 		t.Fatal(err)
 	}
 	other := setup
-	other.Business.Slug = otherSlug
+	other.Business = booking.Business{Slug: otherSlug, Name: "Outra empresa"}
 	other.OwnerEmail = "other-owner@example.test"
 	other.OwnerTemporaryPassword = true
+	other.AgendaUnconfigured = true
+	other.Services = nil
+	other.Professionals = nil
 	if err := store.Provision(ctx, other, initial); err != nil {
 		t.Fatal(err)
 	}
@@ -81,6 +84,19 @@ func TestStaffLifecycleAndOwnerBooking(t *testing.T) {
 	restrictedOwner := login(other.OwnerEmail, initial, true)
 	send("GET", "/v1/session", nil, restrictedOwner, 401)
 	otherOwner := send("POST", "/v1/session/password", map[string]string{"password": changed}, restrictedOwner, 200).Result().Cookies()[0]
+	otherSchedule := "/v1/owner/businesses/" + otherSlug + "/schedule"
+	initialAgenda := booking.InitialAgenda{
+		Service: "Consulta", Professional: "Profissional", Duration: 30, PriceCents: 5000,
+		OpensAt: 540, ClosesAt: 660, Weekdays: []int16{1, 2, 3, 4, 5},
+	}
+	send("POST", otherSchedule, initialAgenda, owner, 404)
+	send("POST", otherSchedule, initialAgenda, otherOwner, 201)
+	send("POST", otherSchedule, initialAgenda, otherOwner, 409)
+	otherCatalog, err := store.Catalog(ctx, otherSlug)
+	if err != nil || otherCatalog.Business.OpensAt != 540 || len(otherCatalog.Services) != 1 ||
+		len(otherCatalog.Professionals) != 1 || len(otherCatalog.Professionals[0].ServiceIDs) != 1 {
+		t.Fatalf("catálogo inicial inválido: %+v, %v", otherCatalog, err)
+	}
 	ownerPath := "/v1/owner/businesses/" + slug
 	accessPath := "/v1/panel/businesses/" + slug + "/access"
 	staffPath := ownerPath + "/staff"

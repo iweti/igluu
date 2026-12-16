@@ -26,6 +26,7 @@ type Store interface {
 	Catalog(context.Context, string) (booking.Catalog, error)
 	Agenda(context.Context, string, string, time.Time) ([]booking.AgendaItem, error)
 	ChangeAppointment(context.Context, string, string, string, booking.AppointmentChange) error
+	ConfigureAgenda(context.Context, string, string, booking.InitialAgenda) error
 	UserByEmail(context.Context, string) (auth.Credentials, error)
 	CreateSession(context.Context, string, []byte, time.Time, [][]byte, bool) error
 	SessionUser(context.Context, []byte) (string, error)
@@ -79,6 +80,7 @@ func New(store Store, secureCookie bool, publicOrigin string, publicBooking bool
 	mux.HandleFunc("GET /v1/owner/businesses/{slug}/slots", h.ownerSlots)
 	mux.HandleFunc("POST /v1/owner/businesses/{slug}/appointments", h.protectSession(h.createAppointment))
 	mux.HandleFunc("PATCH /v1/owner/businesses/{slug}/appointments/{id}", h.protectSession(h.changeAppointment))
+	mux.HandleFunc("POST /v1/owner/businesses/{slug}/schedule", h.protectSession(h.configureAgenda))
 	return mux, nil
 }
 
@@ -106,6 +108,8 @@ func respond(w http.ResponseWriter, data any, err error, success int) {
 		fail(w, http.StatusConflict, "Esse horário não está mais disponível. Escolha outro horário.")
 	case errors.Is(err, booking.ErrAppointmentState):
 		fail(w, http.StatusConflict, "Este agendamento não pode mais ser alterado.")
+	case errors.Is(err, booking.ErrAgendaConfigured):
+		fail(w, http.StatusConflict, "A agenda desta empresa já foi configurada.")
 	default:
 		slog.Error("falha da API", "type", fmt.Sprintf("%T", err))
 		fail(w, http.StatusInternalServerError, "Não foi possível concluir a operação.")

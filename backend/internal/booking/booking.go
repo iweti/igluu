@@ -20,6 +20,7 @@ var (
 	ErrInvalid          = errors.New("dados inválidos")
 	ErrConflict         = errors.New("horário indisponível")
 	ErrAppointmentState = errors.New("agendamento não pode ser alterado")
+	ErrAgendaConfigured = errors.New("agenda já configurada")
 	BusinessLocation    = mustLocation("America/Sao_Paulo")
 	UUID                = regexp.MustCompile("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 	Slug                = regexp.MustCompile("^[a-z0-9]+(-[a-z0-9]+)*$")
@@ -65,6 +66,16 @@ type Catalog struct {
 	Business      Business       `json:"business"`
 	Services      []Service      `json:"services"`
 	Professionals []Professional `json:"professionals"`
+}
+
+type InitialAgenda struct {
+	Service      string  `json:"service"`
+	Professional string  `json:"professional"`
+	Duration     int     `json:"duration"`
+	PriceCents   int     `json:"priceCents"`
+	OpensAt      int     `json:"opensAt"`
+	ClosesAt     int     `json:"closesAt"`
+	Weekdays     []int16 `json:"weekdays"`
 }
 
 type Selection struct {
