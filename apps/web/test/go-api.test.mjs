@@ -119,6 +119,23 @@ test('Next preserva o contrato de sessão e agenda da API Go', { timeout: 30_000
   }
   assert.ok(ready, `O servidor Next precisa de um build para o teste.\n${output}`);
 
+  const entry = await fetch(origin, { redirect: 'manual' });
+  assert.equal(entry.status, 307);
+  assert.equal(entry.headers.get('location'), '/agendamento');
+  await entry.arrayBuffer();
+
+  const booking = await fetch(origin + '/agendamento');
+  assert.equal(booking.status, 200);
+  assert.match(await booking.text(), /Sou cliente.*Sou prestador/s);
+
+  for (const slug of ['studio-aurora', 'aurora-jardins']) {
+    const site = await fetch(origin + '/empresas/' + slug);
+    assert.equal(site.status, 200);
+    const html = await site.text();
+    assert.ok(html.includes(`href="mailto:${slug}@example.test"`));
+    assert.doesNotMatch(html, /href="[^"]*\/(?:admin|agendamento)(?:[/"?]|$)/);
+  }
+
   const health = await fetch(origin + '/api/healthz');
   assert.equal(health.status, 200);
   assert.equal(health.headers.get('cache-control'), 'no-store');

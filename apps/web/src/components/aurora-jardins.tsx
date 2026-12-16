@@ -15,8 +15,8 @@ export function AuroraJardins({ company }: { company: Company }) {
         <p className="max-w-[38ch] text-[1.05rem]">
           Corte com finalização personalizada e cuidados com a pele.
         </p>
-        <a className="site-action" href="#servicos">
-          Conhecer os cuidados
+        <a className="site-action" href="#contato">
+          Falar com o salão
         </a>
       </div>
 

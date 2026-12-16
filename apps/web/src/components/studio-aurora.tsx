@@ -16,8 +16,8 @@ export function StudioAurora({ company }: { company: Company }) {
           <p className="max-w-[32ch] text-[1.05rem]">
             Cortes clássicos e modernos, barba com toalha quente e design de sobrancelhas.
           </p>
-          <a className="site-action" href="#servicos">
-            Ver serviços
+          <a className="site-action" href="#contato">
+            Falar com a barbearia
           </a>
         </div>
         <Image
