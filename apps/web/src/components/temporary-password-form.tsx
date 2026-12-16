@@ -1,11 +1,10 @@
 'use client';
 
 import { useState, type SubmitEvent } from 'react';
-import { loginPath } from '@/lib/companies';
-import { panelPath } from '@/lib/panel';
+import { loginPath } from '@/lib/panel';
 import { panelError, panelField, postPanel } from '@/components/panel-fields';
 
-export function TemporaryPasswordForm({ slug }: { slug: string }) {
+export function TemporaryPasswordForm() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -24,7 +23,7 @@ export function TemporaryPasswordForm({ slug }: { slug: string }) {
     try {
       const response = await postPanel('/v1/session/password', { password });
       if (response.ok) {
-        window.location.replace(panelPath(slug));
+        window.location.replace(loginPath());
         return;
       }
       setError(await panelError(response, failure));
@@ -44,7 +43,7 @@ export function TemporaryPasswordForm({ slug }: { slug: string }) {
         signal: AbortSignal.timeout(8000),
       });
       if (response.ok) {
-        window.location.replace(loginPath(slug));
+        window.location.replace(loginPath());
         return;
       }
     } catch {
@@ -57,7 +56,7 @@ export function TemporaryPasswordForm({ slug }: { slug: string }) {
   return (
     <main
       className="bg-site-bg text-site-text grid min-h-screen place-items-center p-5"
-      data-site-theme={slug}
+      data-site-theme="igluu"
     >
       <form
         className="border-site-line bg-site-panel rounded-site-panel grid w-full max-w-md gap-4 border p-6"

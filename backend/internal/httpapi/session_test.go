@@ -9,7 +9,7 @@ import (
 )
 
 func TestSessionRejectsCrossOriginWrites(t *testing.T) {
-	handler, err := httpapi.New(nil, true, "https://igluu.example")
+	handler, err := httpapi.New(nil, true, "https://igluu.example", false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -39,7 +39,7 @@ func TestSessionOriginBehindProxy(t *testing.T) {
 		{"untrusted local peer", "", "http://127.0.0.1:4321", "192.0.2.1:1234", false, http.StatusForbidden},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			handler, err := httpapi.New(nil, tc.secure, tc.configured)
+			handler, err := httpapi.New(nil, tc.secure, tc.configured, false)
 			if err != nil {
 				t.Fatal(err)
 			}

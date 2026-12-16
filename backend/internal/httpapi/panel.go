@@ -91,6 +91,31 @@ func (h handler) createAppointment(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+func (h handler) changeAppointment(w http.ResponseWriter, r *http.Request) {
+	user, ok := h.loggedIn(w, r)
+	if !ok {
+		return
+	}
+	var change booking.AppointmentChange
+	if !decode(w, r, &change) {
+		return
+	}
+	err := h.store.ChangeAppointment(r.Context(), user, r.PathValue("slug"), r.PathValue("id"), change)
+	respond(w, map[string]bool{"ok": true}, err, http.StatusOK)
+}
+
+func (h handler) configureAgenda(w http.ResponseWriter, r *http.Request) {
+	user, ok := h.loggedIn(w, r)
+	if !ok {
+		return
+	}
+	var agenda booking.InitialAgenda
+	if !decode(w, r, &agenda) {
+		return
+	}
+	respond(w, map[string]bool{"ok": true}, h.store.ConfigureAgenda(r.Context(), user, r.PathValue("slug"), agenda), http.StatusCreated)
+}
+
 func validPassword(password string) bool {
 	return len(password) >= 12 && len(password) <= 256
 }

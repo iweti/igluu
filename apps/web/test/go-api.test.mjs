@@ -9,6 +9,8 @@ const session = '/v1/session';
 const staffRoute = '/v1/owner/businesses/studio-aurora/staff';
 const passwordRoute = '/v1/session/password';
 const ownAgenda = '/v1/owner/businesses/studio-aurora/agenda?date=2026-12-08';
+const appointment =
+  '/v1/owner/businesses/studio-aurora/appointments/00000000-0000-4000-8000-000000000001';
 const otherAgenda = '/v1/owner/businesses/aurora-jardins/agenda?date=2026-12-08';
 const savedCookie = 'igluu_session=fixture; Path=/; HttpOnly; Secure; SameSite=Lax';
 const clearedSession = 'igluu_session=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax';
@@ -62,6 +64,12 @@ test('Next preserva o contrato de sessão e agenda da API Go', { timeout: 30_000
       response.end('{"ok":true}');
     } else if (request.url === ownAgenda && request.headers.cookie === 'igluu_session=fixture') {
       response.end('[{"customerName":"Cliente demonstração"}]');
+    } else if (
+      request.url === appointment &&
+      request.method === 'PATCH' &&
+      request.headers.cookie === 'igluu_session=fixture'
+    ) {
+      response.end('{"ok":true}');
     } else if (request.url === otherAgenda) {
       response.statusCode = 404;
       response.end('{"error":"Recurso não encontrado."}');
@@ -121,12 +129,17 @@ test('Next preserva o contrato de sessão e agenda da API Go', { timeout: 30_000
 
   const entry = await fetch(origin, { redirect: 'manual' });
   assert.equal(entry.status, 307);
-  assert.equal(entry.headers.get('location'), '/agendamento');
+  assert.equal(entry.headers.get('location'), '/login');
   await entry.arrayBuffer();
 
-  const booking = await fetch(origin + '/agendamento');
-  assert.equal(booking.status, 200);
-  assert.match(await booking.text(), /Sou cliente.*Sou prestador/s);
+  const entryPage = await fetch(origin + '/login');
+  assert.equal(entryPage.status, 200);
+  assert.match(await entryPage.text(), /Entrar no Igluu/);
+  for (const path of ['/agendamento/cliente', '/empresas/studio-aurora/admin/login']) {
+    const legacy = await fetch(origin + path, { redirect: 'manual' });
+    assert.equal(legacy.status, 307);
+    assert.equal(legacy.headers.get('location'), '/login');
+  }
 
   for (const slug of ['studio-aurora', 'aurora-jardins']) {
     const site = await fetch(origin + '/empresas/' + slug);
@@ -165,6 +178,8 @@ test('Next preserva o contrato de sessão e agenda da API Go', { timeout: 30_000
   assert.equal(login.headers.get('x-vercel-protection-bypass'), null);
 
   const owner = { cookie: 'analytics=example; igluu_session=fixture' };
+  const destination = await fetch(origin + '/login', { headers: owner, redirect: 'manual' });
+  assert.equal(destination.headers.get('location'), '/empresas/studio-aurora/admin');
   const access = await fetch(origin + session, { headers: owner });
   assert.deepEqual(await access.json(), [{ slug: 'studio-aurora' }]);
   assert.deepEqual(access.headers.getSetCookie(), []);
@@ -184,6 +199,15 @@ test('Next preserva o contrato de sessão e agenda da API Go', { timeout: 30_000
   assert.equal(requests.at(-1).headers.cookie, 'igluu_session=fixture');
   assert.equal((await fetch(origin + otherAgenda, { headers: owner })).status, 404);
   assert.equal((await fetch(origin + ownAgenda)).status, 401);
+
+  const edited = await fetch(origin + appointment, {
+    method: 'PATCH',
+    headers: { ...owner, origin, 'content-type': 'application/json' },
+    body: '{"action":"cancel"}',
+  });
+  assert.equal(edited.status, 200);
+  assert.equal(requests.at(-1).method, 'PATCH');
+  assert.equal(requests.at(-1).body, '{"action":"cancel"}');
 
   const staff = await fetch(origin + staffRoute, {
     method: 'POST',

@@ -88,7 +88,14 @@ func run(args []string) error {
 			return errors.New("IGLUU_COOKIE_SECURE=false exige um endereço de loopback em IGLUU_LISTEN_ADDR")
 		}
 	}
-	handler, err := httpapi.New(store, secureCookie, config("PUBLIC_ORIGIN"))
+	publicBooking := true
+	if value := config("PUBLIC_BOOKING"); value != "" {
+		publicBooking, err = strconv.ParseBool(value)
+		if err != nil {
+			return errors.New("IGLUU_PUBLIC_BOOKING deve ser true ou false")
+		}
+	}
+	handler, err := httpapi.New(store, secureCookie, config("PUBLIC_ORIGIN"), publicBooking)
 	if err != nil {
 		return err
 	}

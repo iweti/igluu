@@ -7,7 +7,7 @@ async function forward(
   const { slug, resource } = await context.params;
   const allowed =
     resource === 'staff' ||
-    (resource === 'appointments' && request.method === 'POST') ||
+    (['appointments', 'schedule'].includes(resource) && request.method === 'POST') ||
     (resource === 'slots' && request.method === 'GET');
   if (!allowed) return new Response(null, { status: 404 });
   const { search } = new URL(request.url);

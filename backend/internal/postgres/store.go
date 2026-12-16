@@ -20,6 +20,9 @@ var initialSchema string
 //go:embed 002_staff.sql
 var staffSchema string
 
+//go:embed 003_unconfigured_agenda.sql
+var unconfiguredAgendaSchema string
+
 type Store struct {
 	DB *pgxpool.Pool
 }
@@ -44,7 +47,7 @@ func (s Store) Migrate(ctx context.Context) error {
 		if _, err := tx.Exec(ctx, "CREATE TABLE IF NOT EXISTS igluu_migrations (version integer PRIMARY KEY)"); err != nil {
 			return err
 		}
-		for index, schema := range []string{initialSchema, staffSchema} {
+		for index, schema := range []string{initialSchema, staffSchema, unconfiguredAgendaSchema} {
 			version := index + 1
 			var applied bool
 			if err := tx.QueryRow(ctx, "SELECT EXISTS (SELECT FROM igluu_migrations WHERE version = $1)", version).Scan(&applied); err != nil {

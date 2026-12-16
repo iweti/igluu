@@ -11,11 +11,11 @@ import (
 func (s Store) PanelAccess(ctx context.Context, userID, slug string) (booking.PanelAccess, error) {
 	var result booking.PanelAccess
 	err := s.DB.QueryRow(ctx, `
-		SELECT m.role, b.staff_accounts_enabled,
+		SELECT m.role, b.name, b.staff_accounts_enabled,
 			EXISTS (SELECT FROM business_memberships staff WHERE staff.business_id = b.id AND staff.role = 'staff')
 		FROM businesses b JOIN business_memberships m ON m.business_id = b.id
 		WHERE b.slug = $1 AND m.user_id = $2`, slug, userID).
-		Scan(&result.Role, &result.StaffEnabled, &result.HasStaff)
+		Scan(&result.Role, &result.BusinessName, &result.StaffEnabled, &result.HasStaff)
 	if result.Role != "owner" {
 		result.StaffEnabled = false
 		result.HasStaff = false

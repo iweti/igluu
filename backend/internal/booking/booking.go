@@ -16,13 +16,15 @@ import (
 )
 
 var (
-	ErrNotFound      = errors.New("recurso não encontrado")
-	ErrInvalid       = errors.New("dados inválidos")
-	ErrConflict      = errors.New("horário indisponível")
-	BusinessLocation = mustLocation("America/Sao_Paulo")
-	UUID             = regexp.MustCompile("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
-	Slug             = regexp.MustCompile("^[a-z0-9]+(-[a-z0-9]+)*$")
-	nonDigits        = regexp.MustCompile("[^0-9]")
+	ErrNotFound         = errors.New("recurso não encontrado")
+	ErrInvalid          = errors.New("dados inválidos")
+	ErrConflict         = errors.New("horário indisponível")
+	ErrAppointmentState = errors.New("agendamento não pode ser alterado")
+	ErrAgendaConfigured = errors.New("agenda já configurada")
+	BusinessLocation    = mustLocation("America/Sao_Paulo")
+	UUID                = regexp.MustCompile("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+	Slug                = regexp.MustCompile("^[a-z0-9]+(-[a-z0-9]+)*$")
+	nonDigits           = regexp.MustCompile("[^0-9]")
 )
 
 func mustLocation(name string) *time.Location {
@@ -64,6 +66,16 @@ type Catalog struct {
 	Business      Business       `json:"business"`
 	Services      []Service      `json:"services"`
 	Professionals []Professional `json:"professionals"`
+}
+
+type InitialAgenda struct {
+	Service      string  `json:"service"`
+	Professional string  `json:"professional"`
+	Duration     int     `json:"duration"`
+	PriceCents   int     `json:"priceCents"`
+	OpensAt      int     `json:"opensAt"`
+	ClosesAt     int     `json:"closesAt"`
+	Weekdays     []int16 `json:"weekdays"`
 }
 
 type Selection struct {
@@ -108,6 +120,40 @@ type AgendaItem struct {
 	Confirmation
 	CustomerName string `json:"customerName"`
 	Status       string `json:"status"`
+}
+
+type AppointmentChange struct {
+	Action string `json:"action"`
+	Date   string `json:"date"`
+	Time   string `json:"time"`
+}
+
+func (change AppointmentChange) Valid() bool {
+	switch change.Action {
+	case "cancel":
+		return change.Date == "" && change.Time == ""
+	case "reschedule":
+		_, dateErr := Day(change.Date)
+		clock, timeErr := time.Parse("15:04", change.Time)
+		return dateErr == nil && timeErr == nil && clock.Format("15:04") == change.Time
+	}
+	return false
+}
+
+func RescheduleInterval(change AppointmentChange, business Business, duration int, now time.Time) (Interval, error) {
+	day, err := Day(change.Date)
+	if err != nil {
+		return Interval{}, err
+	}
+	selection := Selection{Business: business, Service: Service{Duration: duration}}
+	if !slices.Contains(available(day, selection, nil, now), change.Time) {
+		return Interval{}, ErrConflict
+	}
+	start, err := time.ParseInLocation("2006-01-02 15:04", change.Date+" "+change.Time, BusinessLocation)
+	if err != nil {
+		return Interval{}, ErrInvalid
+	}
+	return Interval{Start: start, End: start.Add(time.Duration(duration) * time.Minute)}, nil
 }
 
 type Store interface {
@@ -223,6 +269,7 @@ func (s Scheduler) Reserve(ctx context.Context, slug string, request Request) (C
 // PanelAccess describes the caller's membership for a single business.
 type PanelAccess struct {
 	Role         string `json:"role"`
+	BusinessName string `json:"businessName"`
 	StaffEnabled bool   `json:"staffEnabled"`
 	HasStaff     bool   `json:"hasStaff"`
 }
