@@ -25,6 +25,7 @@ type Store interface {
 	Businesses(context.Context, string) ([]booking.Business, error)
 	Catalog(context.Context, string) (booking.Catalog, error)
 	Agenda(context.Context, string, string, time.Time) ([]booking.AgendaItem, error)
+	ChangeAppointment(context.Context, string, string, string, booking.AppointmentChange) error
 	UserByEmail(context.Context, string) (auth.Credentials, error)
 	CreateSession(context.Context, string, []byte, time.Time, [][]byte, bool) error
 	SessionUser(context.Context, []byte) (string, error)
@@ -45,7 +46,7 @@ type handler struct {
 	publicOrigin string
 }
 
-func New(store Store, secureCookie bool, publicOrigin string) (http.Handler, error) {
+func New(store Store, secureCookie bool, publicOrigin string, publicBooking bool) (http.Handler, error) {
 	if publicOrigin != "" {
 		origin := parsePublicOrigin(publicOrigin, !secureCookie)
 		if origin == nil || (!secureCookie && !loopbackHost(origin.Hostname())) {
@@ -63,7 +64,9 @@ func New(store Store, secureCookie bool, publicOrigin string) (http.Handler, err
 	mux.HandleFunc("GET /v1/public/businesses", h.publicBusinesses)
 	mux.HandleFunc("GET /v1/public/businesses/{slug}", h.catalog)
 	mux.HandleFunc("GET /v1/public/businesses/{slug}/slots", h.slots)
-	mux.HandleFunc("POST /v1/public/businesses/{slug}/appointments", h.reserve)
+	if publicBooking {
+		mux.HandleFunc("POST /v1/public/businesses/{slug}/appointments", h.reserve)
+	}
 	mux.HandleFunc("POST /v1/session", h.protectSession(h.login))
 	mux.HandleFunc("GET /v1/session", h.me)
 	mux.HandleFunc("DELETE /v1/session", h.protectSession(h.logout))
@@ -75,6 +78,7 @@ func New(store Store, secureCookie bool, publicOrigin string) (http.Handler, err
 	mux.HandleFunc("POST /v1/owner/businesses/{slug}/staff", h.protectSession(h.createStaff))
 	mux.HandleFunc("GET /v1/owner/businesses/{slug}/slots", h.ownerSlots)
 	mux.HandleFunc("POST /v1/owner/businesses/{slug}/appointments", h.protectSession(h.createAppointment))
+	mux.HandleFunc("PATCH /v1/owner/businesses/{slug}/appointments/{id}", h.protectSession(h.changeAppointment))
 	return mux, nil
 }
 
@@ -100,6 +104,8 @@ func respond(w http.ResponseWriter, data any, err error, success int) {
 		fail(w, http.StatusNotFound, "Recurso não encontrado.")
 	case errors.Is(err, booking.ErrConflict):
 		fail(w, http.StatusConflict, "Esse horário não está mais disponível. Escolha outro horário.")
+	case errors.Is(err, booking.ErrAppointmentState):
+		fail(w, http.StatusConflict, "Este agendamento não pode mais ser alterado.")
 	default:
 		slog.Error("falha da API", "type", fmt.Sprintf("%T", err))
 		fail(w, http.StatusInternalServerError, "Não foi possível concluir a operação.")

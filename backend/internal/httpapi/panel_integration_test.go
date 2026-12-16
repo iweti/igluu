@@ -29,11 +29,13 @@ func TestStaffLifecycleAndOwnerBooking(t *testing.T) {
 	if err := store.Provision(ctx, setup, initial); err != nil {
 		t.Fatal(err)
 	}
-	setup.Business.Slug = otherSlug
-	if err := store.Provision(ctx, setup, initial); err != nil {
+	other := setup
+	other.Business.Slug = otherSlug
+	other.OwnerEmail = "other-owner@example.test"
+	if err := store.Provision(ctx, other, initial); err != nil {
 		t.Fatal(err)
 	}
-	handler, err := httpapi.New(store, true, "https://igluu.example.test")
+	handler, err := httpapi.New(store, true, "https://igluu.example.test", false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -75,6 +77,7 @@ func TestStaffLifecycleAndOwnerBooking(t *testing.T) {
 		return response.Result().Cookies()[0]
 	}
 	owner := login(setup.OwnerEmail, initial, false)
+	otherOwner := login(other.OwnerEmail, initial, false)
 	ownerPath := "/v1/owner/businesses/" + slug
 	accessPath := "/v1/panel/businesses/" + slug + "/access"
 	staffPath := ownerPath + "/staff"
@@ -112,6 +115,7 @@ func TestStaffLifecycleAndOwnerBooking(t *testing.T) {
 		ServiceID: catalog.Services[0].ID, ProfessionalID: catalog.Professionals[0].ID,
 		Date: date, Time: "09:00", Customer: booking.Customer{Name: "Cliente de teste", Phone: "11999990001"},
 	}
+	send("POST", "/v1/public/businesses/"+slug+"/appointments", request, nil, 404)
 	send("POST", ownerPath+"/appointments", request, owner, 201)
 	send("POST", ownerPath+"/appointments", request, owner, 201)
 	var agenda []booking.AgendaItem
@@ -119,6 +123,32 @@ func TestStaffLifecycleAndOwnerBooking(t *testing.T) {
 	if len(agenda) != 1 || agenda[0].CustomerName != request.Customer.Name {
 		t.Fatalf("agenda do funcionário: %+v", agenda)
 	}
+	changePath := ownerPath + "/appointments/" + agenda[0].ID
+	change := booking.AppointmentChange{Action: "reschedule", Date: date, Time: "09:30"}
+	send("PATCH", changePath, change, staff, 404)
+	send("PATCH", changePath, change, otherOwner, 404)
+	send("PATCH", "/v1/owner/businesses/"+otherSlug+"/appointments/"+agenda[0].ID, change, owner, 404)
+	send("PATCH", changePath, change, nil, 401)
+	send("PATCH", changePath, change, owner, 200)
+	readJSON(send("GET", ownerPath+"/agenda?date="+date, nil, staff, 200), &agenda)
+	if len(agenda) != 1 || agenda[0].Time != "09:30" {
+		t.Fatalf("agenda após remarcar: %+v", agenda)
+	}
+	request.RequestID = "00000000-0000-4000-8000-000000000002"
+	send("POST", ownerPath+"/appointments", request, owner, 201)
+	change.Time = "09:00"
+	send("PATCH", changePath, change, owner, 409)
+	cancel := booking.AppointmentChange{Action: "cancel"}
+	send("PATCH", changePath, cancel, owner, 200)
+	send("PATCH", changePath, cancel, owner, 200)
+	send("PATCH", changePath, change, owner, 409)
+	readJSON(send("GET", ownerPath+"/agenda?date="+date, nil, staff, 200), &agenda)
+	if len(agenda) != 2 || agenda[1].Status != "canceled" || agenda[1].Time != "09:30" {
+		t.Fatalf("histórico após cancelar: %+v", agenda)
+	}
+	request.RequestID = "00000000-0000-4000-8000-000000000003"
+	request.Time = "09:30"
+	send("POST", ownerPath+"/appointments", request, owner, 201)
 	if err := store.SetStaffEnabled(ctx, slug, false); err != nil {
 		t.Fatal(err)
 	}

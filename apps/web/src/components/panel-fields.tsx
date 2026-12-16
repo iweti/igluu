@@ -1,9 +1,9 @@
 export const panelField =
   'border-site-line bg-site-bg min-h-11 w-full rounded-md border px-3 font-normal';
 
-export async function postPanel(path: string, data: unknown) {
+export async function postPanel(path: string, data: unknown, method: 'POST' | 'PATCH' = 'POST') {
   return fetch(path, {
-    method: 'POST',
+    method,
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(data),
     signal: AbortSignal.timeout(8000),

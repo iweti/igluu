@@ -91,7 +91,7 @@ func testStore(t *testing.T) postgres.Store {
 
 func TestBookingConcurrencyAndOwnerIsolation(t *testing.T) {
 	store := testStore(t)
-	handler, err := httpapi.New(store, false, "")
+	handler, err := httpapi.New(store, false, "", true)
 	if err != nil {
 		t.Fatal(err)
 	}

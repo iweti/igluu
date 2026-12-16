@@ -32,7 +32,3 @@ export function publishedCompanies() {
   if (!company) throw new Error('SITE deve ser studio-aurora ou aurora-jardins.');
   return [company] as const;
 }
-
-export function loginPath(slug: string, notice?: 'acesso' | 'conexao') {
-  return `${companyPath(slug)}/admin/login${notice ? `?aviso=${notice}` : ''}`;
-}

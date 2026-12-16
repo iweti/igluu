@@ -8,6 +8,6 @@ const company = companyBySlug(process.env.IGLUU_PUBLIC_SITE ?? '');
 export const metadata: Metadata = company ? { title: `${company.name} · ${company.title}` } : {};
 
 export default function Home() {
-  if (!company) redirect('/agendamento');
+  if (!company) redirect('/login');
   return <CompanySite company={company} />;
 }

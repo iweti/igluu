@@ -14,7 +14,10 @@ const config: NextConfig = {
       'aurora-jardins': process.env.AURORA_JARDINS_URL,
     };
     return [
-      { source: '/', destination: '/agendamento', permanent: false },
+      { source: '/', destination: '/login', permanent: false },
+      { source: '/agendamento/:path*', destination: '/login', permanent: false },
+      { source: '/empresas/:slug/admin/login', destination: '/login', permanent: false },
+      { source: '/empresas/:slug/admin/senha', destination: '/senha', permanent: false },
       ...Object.entries(websites).flatMap(([slug, url]) =>
         url
           ? [{ source: companyPath(slug), destination: new URL(url).origin, permanent: false }]

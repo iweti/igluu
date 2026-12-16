@@ -1,14 +1,14 @@
 import Link from 'next/link';
 import { headers } from 'next/headers';
-import { notFound, redirect } from 'next/navigation';
+import { redirect } from 'next/navigation';
 import { AdminShell } from '@/components/admin-shell';
 import { Agenda } from '@/components/agenda';
 import { BookingForm } from '@/components/booking-form';
 import { StaffForm } from '@/components/staff-form';
-import { companyBySlug, loginPath } from '@/lib/companies';
 import { fetchGo, sessionCookieHeader } from '@/lib/go-api';
 import {
   ownerPath,
+  loginPath,
   panelPath,
   sections,
   statusLabels,
@@ -21,10 +21,7 @@ import {
 
 type Props = PageProps<'/empresas/[slug]/admin'>;
 
-export async function generateMetadata({ params }: Props) {
-  const company = companyBySlug((await params).slug);
-  return { title: company ? `Painel · ${company.name}` : 'Página não encontrada' };
-}
+export const metadata = { title: 'Agenda · Igluu' };
 
 function getGo(path: string, cookie: string) {
   return fetchGo(path, cookie).catch(() => null);
@@ -90,19 +87,17 @@ async function Dashboard({ slug, cookie, now }: { slug: string; cookie: string; 
 }
 
 export default async function AdminPage({ params, searchParams }: Props) {
-  const company = companyBySlug((await params).slug);
-  if (!company) notFound();
-  const slug = company.slug;
+  const { slug } = await params;
   const cookie = sessionCookieHeader((await headers()).get('cookie'));
-  if (!cookie) redirect(loginPath(slug));
+  if (!cookie) redirect(loginPath());
   const response = await getGo(`/v1/panel/businesses/${encodeURIComponent(slug)}/access`, cookie);
   if (response?.status === 401) {
     const password = await getGo('/v1/session/password', cookie);
-    if (password?.ok) redirect(`${panelPath(slug)}/senha`);
-    redirect(loginPath(slug));
+    if (password?.ok) redirect('/senha');
+    redirect(loginPath(password?.status === 401 ? undefined : 'conexao'));
   }
-  if (response?.status === 404) redirect(loginPath(slug, 'acesso'));
-  if (!response?.ok) redirect(loginPath(slug, 'conexao'));
+  if (response?.status === 404) redirect(loginPath('acesso'));
+  if (!response?.ok) redirect(loginPath('conexao'));
   const access: PanelAccess = await response.json();
   const { secao, data } = await searchParams;
   const menu: PanelSection[] = ['agenda'];
@@ -117,7 +112,9 @@ export default async function AdminPage({ params, searchParams }: Props) {
   const today = businessDate.format(now);
   const date = typeof data === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(data) ? data : today;
 
-  let content = <Agenda key={date} slug={slug} initialDate={date} />;
+  let content = (
+    <Agenda key={date} slug={slug} initialDate={date} editable={access.role === 'owner'} />
+  );
   if (section === 'dashboard') {
     content = <Dashboard slug={slug} cookie={cookie} now={now} />;
   }
@@ -143,7 +140,7 @@ export default async function AdminPage({ params, searchParams }: Props) {
   }
 
   return (
-    <AdminShell slug={slug} name={company.name} active={section} items={menu}>
+    <AdminShell slug={slug} name={access.businessName || slug} active={section} items={menu}>
       <h1 className="font-heading mb-6 text-4xl font-semibold sm:text-5xl">{sections[section]}</h1>
       {content}
     </AdminShell>

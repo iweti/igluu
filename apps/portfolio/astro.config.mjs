@@ -19,11 +19,13 @@ const companyProxy = externalCompanies.length
   : "^/empresas(?:/|[?]|$)";
 const proxy = {
   ...(webSiteUrl ? {} : { [companyProxy]: webTarget }),
-  ...(process.env.PLATFORM_URL || webSiteUrl ? {} : { "^/agendamento(?:/|[?]|$)": webTarget }),
+  ...(process.env.PLATFORM_URL || webSiteUrl
+    ? {}
+    : { "^/(?:agendamento|login|senha)(?:/|[?]|$)": webTarget }),
   "^/_next/": { ...webTarget, ws: true },
   "^/assets/(?:studio-aurora|aurora-jardins)\\.webp(?:[?]|$)": webTarget,
   "^/v1/session(?:/password)?(?:[?]|$)": webTarget,
-  "^/v1/owner/businesses/[^/?]+/(?:agenda|staff|appointments|slots)(?:[?]|$)": webTarget,
+  "^/v1/owner/businesses/[^/?]+/(?:agenda|staff|appointments(?:/[^/?]+)?|slots)(?:[?]|$)": webTarget,
   "^/v1/public(?:/|[?]|$)": apiTarget,
   "^/healthz(?:[?]|$)": apiTarget,
 };

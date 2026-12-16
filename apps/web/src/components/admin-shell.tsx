@@ -2,8 +2,7 @@
 
 import Link from 'next/link';
 import { useState, type ReactNode } from 'react';
-import { companyPath, loginPath } from '@/lib/companies';
-import { panelPath, sections, type PanelSection } from '@/lib/panel';
+import { loginPath, panelPath, sections, type PanelSection } from '@/lib/panel';
 
 export function AdminShell({
   slug,
@@ -33,7 +32,7 @@ export function AdminShell({
         signal: AbortSignal.timeout(8000),
       });
       if (response.ok) {
-        window.location.replace(loginPath(slug));
+        window.location.replace(loginPath());
         return;
       }
     } catch {
@@ -46,7 +45,7 @@ export function AdminShell({
   return (
     <div
       className="bg-site-bg text-site-text min-h-screen md:grid md:grid-cols-[15rem_minmax(0,1fr)]"
-      data-site-theme={slug}
+      data-site-theme="igluu"
     >
       <aside className="border-site-line bg-site-panel border-b p-4 md:sticky md:top-0 md:h-screen md:overflow-auto md:border-e md:border-b-0 md:p-5">
         <div className="flex items-center justify-between gap-4">
@@ -89,9 +88,9 @@ export function AdminShell({
           <div className="border-site-line mt-5 grid gap-2 border-t px-3 pt-3">
             <Link
               className="inline-flex min-h-11 items-center text-sm underline underline-offset-4"
-              href={companyPath(slug)}
+              href="/login?empresa=selecionar"
             >
-              Ver site
+              Minhas empresas
             </Link>
             <button
               type="button"

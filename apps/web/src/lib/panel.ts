@@ -26,7 +26,12 @@ export const sections = {
 } as const;
 
 export type PanelSection = keyof typeof sections;
-export type PanelAccess = { role: 'owner' | 'staff'; staffEnabled: boolean; hasStaff: boolean };
+export type PanelAccess = {
+  role: 'owner' | 'staff';
+  businessName: string;
+  staffEnabled: boolean;
+  hasStaff: boolean;
+};
 export type StaffAccount = { name: string; email: string; passwordPending: boolean };
 export type BookingCatalog = {
   services: { id: string; name: string }[];
@@ -42,4 +47,8 @@ export function panelPath(slug: string, section: PanelSection = 'agenda', date?:
 
 export function ownerPath(slug: string, resource: string) {
   return `/v1/owner/businesses/${encodeURIComponent(slug)}/${resource}`;
+}
+
+export function loginPath(notice?: 'acesso' | 'conexao') {
+  return notice ? `/login?aviso=${notice}` : '/login';
 }

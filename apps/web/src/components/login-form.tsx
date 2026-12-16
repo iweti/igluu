@@ -1,8 +1,6 @@
 'use client';
 
-import Link from 'next/link';
 import { useState, type SubmitEvent } from 'react';
-import { companyPath } from '@/lib/companies';
 
 function loginMessage(status: number) {
   if (status === 401) return 'E-mail ou senha inválidos.';
@@ -10,7 +8,7 @@ function loginMessage(status: number) {
   return 'Não foi possível entrar. Tente novamente.';
 }
 
-export function LoginForm({ slug, name, notice }: { slug: string; name: string; notice: string }) {
+export function LoginForm({ notice }: { notice: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -32,9 +30,7 @@ export function LoginForm({ slug, name, notice }: { slug: string; name: string; 
       });
       if (response.ok) {
         const { passwordChangeRequired } = await response.json();
-        window.location.replace(
-          `${companyPath(slug)}/admin${passwordChangeRequired ? '/senha' : ''}`,
-        );
+        window.location.replace(passwordChangeRequired ? '/senha' : '/login');
         return;
       }
       setError(loginMessage(response.status));
@@ -49,11 +45,10 @@ export function LoginForm({ slug, name, notice }: { slug: string; name: string; 
   return (
     <main
       className="bg-site-bg text-site-text grid min-h-screen place-items-center p-5 sm:p-8"
-      data-site-theme={slug}
+      data-site-theme="igluu"
     >
       <div className="border-site-line bg-site-panel rounded-site-panel w-full max-w-md border p-6 sm:p-8">
-        <p className="site-kicker">{name}</p>
-        <h1 className="font-heading mt-2 text-4xl font-semibold">Entrar no painel</h1>
+        <h1 className="font-heading text-4xl font-semibold">Entrar no Igluu</h1>
         <form className="mt-6 grid gap-4" method="post" onSubmit={submit}>
           <label className="grid gap-1.5 font-semibold">
             E-mail
@@ -86,12 +81,6 @@ export function LoginForm({ slug, name, notice }: { slug: string; name: string; 
             {busy ? 'Entrando…' : 'Entrar'}
           </button>
         </form>
-        <Link
-          className="mt-5 inline-block text-sm underline underline-offset-4"
-          href={companyPath(slug)}
-        >
-          Voltar ao site
-        </Link>
       </div>
     </main>
   );
