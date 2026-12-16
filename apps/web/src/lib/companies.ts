@@ -26,7 +26,7 @@ export function companyPath(slug: string) {
 }
 
 export function publishedCompanies() {
-  const site = process.env.IGLUU_DEV_SITE || process.env.SITE;
+  const site = process.env.IGLUU_PUBLIC_SITE || process.env.IGLUU_DEV_SITE || process.env.SITE;
   if (!site) return companies;
   const company = companyBySlug(site);
   if (!company) throw new Error('SITE deve ser studio-aurora ou aurora-jardins.');

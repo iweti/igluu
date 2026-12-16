@@ -10,8 +10,15 @@ const go = process.env.IGLUU_PREVIEW_GO_URL || "http://127.0.0.1:8080";
 const webTarget = { target: next, changeOrigin: false };
 const apiTarget = { target: go, changeOrigin: false };
 const webSiteUrl = process.env.WEB_SITE_URL;
+const externalCompanies = [
+  process.env.STUDIO_AURORA_URL && "studio-aurora",
+  process.env.AURORA_JARDINS_URL && "aurora-jardins",
+].filter(Boolean);
+const companyProxy = externalCompanies.length
+  ? `^/empresas(?!/(?:${externalCompanies.join("|")})/?(?:[?]|$))(?:/|[?]|$)`
+  : "^/empresas(?:/|[?]|$)";
 const proxy = {
-  ...(webSiteUrl ? {} : { "^/empresas(?:/|[?]|$)": webTarget }),
+  ...(webSiteUrl ? {} : { [companyProxy]: webTarget }),
   ...(process.env.PLATFORM_URL || webSiteUrl ? {} : { "^/agendamento(?:/|[?]|$)": webTarget }),
   "^/_next/": { ...webTarget, ws: true },
   "^/assets/(?:studio-aurora|aurora-jardins)\\.webp(?:[?]|$)": webTarget,

@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "next dev --hostname 127.0.0.1 --port 3000",
     "build": "next build",
+    "build:company": "node -e \"if (!process.env.IGLUU_PUBLIC_SITE) throw new Error('Defina IGLUU_PUBLIC_SITE')\" && next build",
     "start": "next start --hostname 127.0.0.1 --port 3000",
     "test:contract": "node --test test/go-api.test.mjs",
     "format:check": "prettier --check ."
