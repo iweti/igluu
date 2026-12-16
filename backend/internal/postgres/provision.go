@@ -25,11 +25,12 @@ type ProvisionProfessional struct {
 }
 
 type Setup struct {
-	StaffAccountsEnabled bool                    `json:"staffAccountsEnabled,omitempty"`
-	Business             booking.Business        `json:"business"`
-	OwnerEmail           string                  `json:"ownerEmail"`
-	Services             []ProvisionService      `json:"services"`
-	Professionals        []ProvisionProfessional `json:"professionals"`
+	StaffAccountsEnabled   bool                    `json:"staffAccountsEnabled,omitempty"`
+	OwnerTemporaryPassword bool                    `json:"ownerTemporaryPassword,omitempty"`
+	Business               booking.Business        `json:"business"`
+	OwnerEmail             string                  `json:"ownerEmail"`
+	Services               []ProvisionService      `json:"services"`
+	Professionals          []ProvisionProfessional `json:"professionals"`
 }
 
 func (s Store) Provision(ctx context.Context, setup Setup, password string) error {
@@ -57,19 +58,21 @@ func (s Store) Provision(ctx context.Context, setup Setup, password string) erro
 			b.Slug, b.Name, b.Address, b.City, b.OpensAt, b.ClosesAt, b.Weekdays, setup.StaffAccountsEnabled).Scan(&businessID); err != nil {
 			return err
 		}
-		// Preserve credentials when provisioning another business for an existing owner.
-		if _, err := tx.Exec(ctx, `
-			INSERT INTO users (email, password_salt, password_hash) VALUES ($1, $2, $3)
-			ON CONFLICT (email) DO NOTHING`, email, salt, passwordHash); err != nil {
+		err := tx.QueryRow(ctx, `
+			INSERT INTO users (email, password_salt, password_hash, temporary_password) VALUES ($1, $2, $3, $4)
+			ON CONFLICT (email) DO NOTHING RETURNING id`, email, salt, passwordHash, setup.OwnerTemporaryPassword).Scan(&userID)
+		if err == pgx.ErrNoRows {
+			// Preserve credentials when provisioning another business for an existing owner.
+			var currentSalt, currentHash []byte
+			if err := tx.QueryRow(ctx, "SELECT id, password_salt, password_hash FROM users WHERE email = $1 AND NOT temporary_password", email).
+				Scan(&userID, &currentSalt, &currentHash); err != nil {
+				return err
+			}
+			if !auth.VerifyPassword(password, currentSalt, currentHash) {
+				return errors.New("a senha informada diverge da conta existente")
+			}
+		} else if err != nil {
 			return err
-		}
-		var currentSalt, currentHash []byte
-		if err := tx.QueryRow(ctx, "SELECT id, password_salt, password_hash FROM users WHERE email = $1 AND NOT temporary_password", email).
-			Scan(&userID, &currentSalt, &currentHash); err != nil {
-			return err
-		}
-		if !auth.VerifyPassword(password, currentSalt, currentHash) {
-			return errors.New("a senha informada diverge da conta existente")
 		}
 		if _, err := tx.Exec(ctx, "INSERT INTO business_memberships (user_id, business_id, role) VALUES ($1, $2, 'owner')",
 			userID, businessID); err != nil {

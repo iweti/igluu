@@ -32,6 +32,7 @@ func TestStaffLifecycleAndOwnerBooking(t *testing.T) {
 	other := setup
 	other.Business.Slug = otherSlug
 	other.OwnerEmail = "other-owner@example.test"
+	other.OwnerTemporaryPassword = true
 	if err := store.Provision(ctx, other, initial); err != nil {
 		t.Fatal(err)
 	}
@@ -77,7 +78,9 @@ func TestStaffLifecycleAndOwnerBooking(t *testing.T) {
 		return response.Result().Cookies()[0]
 	}
 	owner := login(setup.OwnerEmail, initial, false)
-	otherOwner := login(other.OwnerEmail, initial, false)
+	restrictedOwner := login(other.OwnerEmail, initial, true)
+	send("GET", "/v1/session", nil, restrictedOwner, 401)
+	otherOwner := send("POST", "/v1/session/password", map[string]string{"password": changed}, restrictedOwner, 200).Result().Cookies()[0]
 	ownerPath := "/v1/owner/businesses/" + slug
 	accessPath := "/v1/panel/businesses/" + slug + "/access"
 	staffPath := ownerPath + "/staff"
